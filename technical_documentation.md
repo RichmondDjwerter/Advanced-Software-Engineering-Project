@@ -1,8 +1,8 @@
-# Technical Dokumentation
+# Technical Documentation
 
  ## LLM Connection (Chat)
 
- The chat feature talks to a language model through one common interface. The backend does not depend on a specific provider. The endpoint is selected by the user in the settings, so it can be swapped without code changes.
+ The chat feature talks to a language model through one common interface. The backend does not depend on a specific provider. The endpoint is selected by the user in the settings, so it can be swapped without code changes. For details on how to set up a local LLM, refer to [LLM_Setup.md](LLM_Setup.md).
 
  ### Supported endpoints
  | Endpoint | Use case | Data leaves the machine? |
