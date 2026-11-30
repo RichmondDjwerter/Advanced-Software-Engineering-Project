@@ -23,5 +23,5 @@ export interface Comparison {
   image: ComparisonImage;
 }
 
-/** null: not decided yet, which keeps the current text */
-export type Choice = "current" | "proposed" | "both" | null;
+/** null: not decided yet, which keeps the current text. "none": the row is removed */
+export type Choice = "current" | "proposed" | "both" | "none" | null;

@@ -8,6 +8,7 @@ import type {
 export function chosenLines(row: ReviewRow, choice: Choice): ReviewLine[] {
   if (choice === "proposed") return row.proposed;
   if (choice === "both") return [...row.current, ...row.proposed];
+  if (choice === "none") return [];
   return row.current;
 }
 

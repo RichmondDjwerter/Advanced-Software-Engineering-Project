@@ -44,8 +44,10 @@ TRANSCRIPTION_FORMAT: dict[str, Any] = {
 }
 
 
-def parse_transcription(answer: str) -> list[dict[str, Any]]:
+def parse_transcription(answer: str, xy_first: bool = False) -> list[dict[str, Any]]:
     """Return the lines with their position as fractions of the page.
+
+    xy_first: the boxes are [xmin, ymin, xmax, ymax] instead of [ymin, xmin, ymax, xmax].
 
     Raises:
         ValueError: If the answer does not have the requested format.
@@ -61,6 +63,8 @@ def parse_transcription(answer: str) -> list[dict[str, Any]]:
             top, left, bottom, right = [
                 min(max(float(value) / 1000, 0.0), 1.0) for value in item["box_2d"]
             ]
+            if xy_first:
+                top, left, bottom, right = left, top, right, bottom
             if bottom < top or right < left:
                 raise ValueError("invalid box")
             lines.append(

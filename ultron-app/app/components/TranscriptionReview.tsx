@@ -1,7 +1,12 @@
 "use client";
 
 import { Fragment } from "react";
-import { ChevronsLeftIcon, ChevronsRightIcon, Undo2Icon } from "lucide-react";
+import {
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  Undo2Icon,
+  XIcon,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,7 +69,9 @@ export function TranscriptionReview({
   onSave: () => void;
 }) {
   const resolved = choices.filter((choice) => choice !== null).length;
-  const changed = choices.some((c) => c === "proposed" || c === "both");
+  const changed = choices.some(
+    (c) => c === "proposed" || c === "both" || c === "none",
+  );
   const imageInfo = {
     url: `/api/uploads?name=${encodeURIComponent(image.name)}`,
     width: image.width,
@@ -167,12 +174,28 @@ export function TranscriptionReview({
                     className="flex flex-col gap-2 border-x border-b p-2"
                   >
                     <div
-                      data-crop
-                      role="img"
-                      aria-label={`Part of the page for row ${index + 1}`}
-                      className={`w-full rounded border bg-muted ${wholePage ? "max-w-xs self-center" : ""}`}
-                      style={cropStyle(crop, imageInfo)}
-                    />
+                      className={`relative w-full ${wholePage ? "max-w-xs self-center" : ""}`}
+                    >
+                      <div
+                        data-crop
+                        role="img"
+                        aria-label={`Part of the page for row ${index + 1}`}
+                        className="w-full rounded border bg-muted"
+                        style={cropStyle(crop, imageInfo)}
+                      />
+                      {choice !== "none" && (
+                        <Button
+                          variant="outline"
+                          size="icon-sm"
+                          className="absolute top-1 right-1"
+                          aria-label={`Remove row ${index + 1}`}
+                          disabled={saving}
+                          onClick={() => choose(index, "none")}
+                        >
+                          <XIcon />
+                        </Button>
+                      )}
+                    </div>
 
                     <div className="flex items-start gap-2">
                       {choice === null ? (
