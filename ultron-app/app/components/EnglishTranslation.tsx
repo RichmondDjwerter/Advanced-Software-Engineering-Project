@@ -14,7 +14,7 @@ type Props = {
 };
 
 export function EnglishTranslation({ recordId }: Props) {
-  const { revision, refresh } = useRecordRevision();
+  const { revision, refresh, translating } = useRecordRevision();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -50,7 +50,7 @@ export function EnglishTranslation({ recordId }: Props) {
     return () => controller.abort();
   }, [recordId, revision]);
 
-  if (loading) {
+  if (loading || translating) {
     return (
       <CardContent className="flex min-h-0 flex-1 flex-col">
         <div className="flex w-full flex-1 items-center justify-center">

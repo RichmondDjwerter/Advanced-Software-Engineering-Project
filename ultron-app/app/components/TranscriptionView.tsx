@@ -5,7 +5,6 @@ import { CardContent } from "@/components/ui/card";
 import {
   API_URL,
   detectHistoricalRecordLanguage,
-  translateHistoricalRecord,
   updateHistoricalRecord,
 } from "@/app/lib/api";
 import { EditMode } from "@/app/components/EditMode";
@@ -34,7 +33,7 @@ export function TranscriptionView({
   selectionVersion,
   onLineClick,
 }: Props) {
-  const { revision, refresh } = useRecordRevision();
+  const { revision, refresh, translate } = useRecordRevision();
   const [text, setText] = useState("");
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
   const [transcriptionRevision, setTranscriptionRevision] = useState(1);
@@ -153,10 +152,7 @@ export function TranscriptionView({
 
           // The translation follows the transcription.
           try {
-            setDetectedLanguage(
-              await translateHistoricalRecord(recordId, edited),
-            );
-            refresh();
+            setDetectedLanguage(await translate(recordId, edited));
           } catch (err) {
             console.error(err);
             toast.add({
@@ -182,12 +178,8 @@ export function TranscriptionView({
                 refresh();
                 try {
                   setDetectedLanguage(
-                    await translateHistoricalRecord(
-                      recordId,
-                      snapshot.extracted_text,
-                    ),
+                    await translate(recordId, snapshot.extracted_text),
                   );
-                  refresh();
                 } catch (err) {
                   console.error(err);
                   toast.add({
