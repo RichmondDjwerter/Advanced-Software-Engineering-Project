@@ -3,7 +3,9 @@
 ## Description
 Ultron is a project developed as part of the Advanced Software Engineering course.
 
-For a detailed description of the project, its objectives, and features, please refer to project_description.md.
+For a detailed description of the project, its objectives, and features, please refer to [project description](project_description.md).
+
+For technical details, refer to the [technical documentation](technical_documentation.md).
 
 ## Technology stack
 

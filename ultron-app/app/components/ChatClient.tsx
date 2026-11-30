@@ -45,6 +45,7 @@ import {
   useTranscriptionComparison,
 } from "@/app/components/TranscriptionComparison";
 import { ProviderSetupDialog } from "@/app/components/ProviderSetupDialog";
+import { useRecordRevision } from "@/app/components/RecordRevision";
 import type {
   ChatMessage,
   ChatProviderInfo,
@@ -52,6 +53,11 @@ import type {
   ChatRole,
 } from "@/app/types/chat";
 import Markdown from "react-markdown";
+import {
+  ResizableHandle,
+  ResizablePanel,
+  ResizablePanelGroup,
+} from "@/components/ui/resizable";
 
 /** Load provider **/
 async function loadProviders(): Promise<ChatProviders> {
@@ -153,7 +159,13 @@ export function ChatClient({
   recordId: string;
   initialMessages?: ChatMessage[];
 }) {
-  const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  const { revision: sourceRevision } = useRecordRevision();
+  const [chatState, setChatState] = useState({
+    revision: sourceRevision,
+    messages: initialMessages,
+  });
+  const messages =
+    chatState.revision === sourceRevision ? chatState.messages : [];
   const [input, setInput] = useState("");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -184,6 +196,34 @@ export function ChatClient({
       active = false;
     };
   }, []);
+
+  // A transcription edit starts a fresh chat context. Reload only messages
+  // attached to the current source revision; old replies stay out of view.
+  useEffect(() => {
+    if (sourceRevision === 0) return;
+    const controller = new AbortController();
+
+    fetch(`/api/historicalRecords/${recordId}/chat`, {
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not refresh the chat.");
+        const currentMessages: ChatMessage[] = await response.json();
+        if (!controller.signal.aborted) {
+          setChatState({ revision: sourceRevision, messages: currentMessages });
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setError(
+            "The transcription changed. Start a new message to continue with the current text.",
+          );
+        }
+      });
+
+    return () => controller.abort();
+  }, [recordId, sourceRevision]);
 
   /** A provider only becomes active once the backend confirms that it is set up */
   async function selectProvider(name: string) {
@@ -234,7 +274,13 @@ export function ChatClient({
       content,
       created_at: new Date().toISOString(),
     };
-    setMessages((prev) => [...prev, tempMessage]);
+    setChatState((current) => ({
+      revision: sourceRevision,
+      messages: [
+        ...(current.revision === sourceRevision ? current.messages : []),
+        tempMessage,
+      ],
+    }));
     setError(null);
     setPending(true);
 
@@ -254,10 +300,16 @@ export function ChatClient({
       }
 
       const saved: ChatMessage[] = await res.json();
-      setMessages((prev) => [
-        ...prev.filter((m) => m.id !== tempMessage.id),
-        ...saved,
-      ]);
+      setChatState((current) => {
+        if (current.revision !== sourceRevision) return current;
+        return {
+          ...current,
+          messages: [
+            ...current.messages.filter((m) => m.id !== tempMessage.id),
+            ...saved,
+          ],
+        };
+      });
     } catch {
       setError("The chat is currently unavailable.");
     } finally {
@@ -303,117 +355,152 @@ export function ChatClient({
   return (
     <MessageScrollerProvider autoScroll>
       <Card className="gap-0">
-        <CardHeader className="relative flex-row items-start justify-between gap-4">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <MessagesSquareIcon className="size-5 text-coral" />
-              Chat
-            </CardTitle>
-            <CardDescription>
-              Ask a question about this document.
-            </CardDescription>
-          </div>
-          <div className="absolute right-(--card-spacing) top-(--card-spacing)">
-            <label htmlFor="llm-provider" className="sr-only">
-              LLM provider
-            </label>
-            <select
-              id="llm-provider"
-              name="llm-provider"
-              value={provider ?? ""}
-              disabled={checking || pending || providers.length === 0}
-              onChange={(event) => void selectProvider(event.target.value)}
-              className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
-              aria-label="Select LLM provider"
-            >
-              {providers.length === 0 && <option value="">Loading…</option>}
-              {providers.map((info) => (
-                <option key={info.name} value={info.name}>
-                  {info.label}
-                </option>
-              ))}
-            </select>
-          </div>
-        </CardHeader>
-        <div className="flex flex-wrap gap-2 px-(--card-spacing) pt-(--card-spacing)">
-          {suggestions.map(({ icon: Icon, label, action }) => {
-            const compare = action === "compare";
-            return (
-              <Button
-                key={label}
-                type="button"
-                variant="outline"
-                className="rounded-full"
-                title={compare ? compareHint : undefined}
-                disabled={
-                  compare && (comparison.running || checking || !selected)
-                }
-                onClick={compare ? compareTranscription : () => setInput(label)}
-              >
-                <Icon data-icon="inline-start" />
-                {label}
-              </Button>
-            );
-          })}
-        </div>
-        {hasMessages && (
-          <CardContent className="flex max-h-[30vh] flex-col overflow-hidden p-0">
-            <MessageScroller>
-              <MessageScrollerViewport>
-                <MessageScrollerContent className="p-(--card-spacing)">
-                  {messages.map((message) => (
-                    <MessageScrollerItem key={message.id}>
-                      <ChatRow role={message.role}>
-                        <Markdown>{message.content}</Markdown>
-                      </ChatRow>
-                    </MessageScrollerItem>
-                  ))}
-                  {pending && (
-                    <MessageScrollerItem>
-                      <ChatRow role="assistant">
-                        <TypingDots />
-                      </ChatRow>
-                    </MessageScrollerItem>
-                  )}
-                </MessageScrollerContent>
-              </MessageScrollerViewport>
-              <MessageScrollerButton />
-            </MessageScroller>
-          </CardContent>
-        )}
-        <CardFooter className="border-t-0 bg-transparent">
-          <form onSubmit={onSubmit} className="flex w-full flex-col gap-2">
-            <TranscriptionComparison comparison={comparison} />
-            {error && (
-              <p role="alert" className="text-sm text-destructive">
-                {error}
-              </p>
-            )}
-            <InputGroup className="bg-muted/50 has-disabled:bg-muted/50 has-disabled:opacity-100 dark:has-disabled:bg-input/30">
-              <InputGroupTextarea
-                name="message"
-                id="chat-message"
-                aria-label="Message"
-                placeholder="Ask your question..."
-                value={input}
-                onChange={(event) => setInput(event.target.value)}
-                onKeyDown={onKeyDown}
-              />
-              <InputGroupAddon align="block-end">
-                <InputGroupButton
-                  type="submit"
-                  variant="default"
-                  size="icon-sm"
-                  disabled={!canSend}
-                  className="ml-auto bg-coral text-white hover:bg-coral/85"
+        <ResizablePanelGroup
+          orientation="vertical"
+          className="min-h-[500px] w-full"
+        >
+          <ResizablePanel minSize="20%" defaultSize="30%">
+            <CardHeader className="relative flex-row items-start justify-between gap-4">
+              <div>
+                <CardTitle className="flex items-center gap-2">
+                  <MessagesSquareIcon className="size-5 text-coral" />
+                  Chat
+                </CardTitle>
+                <CardDescription>
+                  Ask a question about this document.
+                </CardDescription>
+              </div>
+              <div className="absolute right-(--card-spacing) top-(--card-spacing)">
+                <label htmlFor="llm-provider" className="sr-only">
+                  LLM provider
+                </label>
+                <select
+                  id="llm-provider"
+                  name="llm-provider"
+                  value={provider ?? ""}
+                  disabled={checking || pending || providers.length === 0}
+                  onChange={(event) => void selectProvider(event.target.value)}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                  aria-label="Select LLM provider"
                 >
-                  <ArrowUpIcon />
-                  <span className="sr-only">Send</span>
-                </InputGroupButton>
-              </InputGroupAddon>
-            </InputGroup>
-          </form>
-        </CardFooter>
+                  {providers.length === 0 && <option value="">Loading…</option>}
+                  {providers.map((info) => (
+                    <option key={info.name} value={info.name}>
+                      {info.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </CardHeader>
+            {selected && (
+              <div className="mx-(--card-spacing) rounded-md border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Sources provided:{" "}
+                </span>
+                {selected.name === "local"
+                  ? "current TrOCR transcription, machine translation, and manuscript image"
+                  : selected.name === "gemini"
+                    ? "current TrOCR transcription"
+                    : "current document text"}
+                {selected.external
+                  ? ". This content is sent to the external provider."
+                  : ". This content stays on this computer."}
+              </div>
+            )}
+            <div className="flex flex-wrap gap-2 px-(--card-spacing) pt-(--card-spacing)">
+              {suggestions.map(({ icon: Icon, label, action }) => {
+                const compare = action === "compare";
+                return (
+                  <Button
+                    key={label}
+                    type="button"
+                    variant="outline"
+                    className="rounded-full"
+                    title={compare ? compareHint : undefined}
+                    disabled={
+                      compare && (comparison.running || checking || !selected)
+                    }
+                    onClick={
+                      compare ? compareTranscription : () => setInput(label)
+                    }
+                  >
+                    <Icon data-icon="inline-start" />
+                    {label}
+                  </Button>
+                );
+              })}
+            </div>
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel>
+            {hasMessages && (
+              <CardContent className="flex h-full min-h-0 flex-col overflow-hidden p-0">
+                <MessageScroller>
+                  <MessageScrollerViewport>
+                    <MessageScrollerContent className="p-(--card-spacing)">
+                      {messages.map((message) => (
+                        <MessageScrollerItem key={message.id}>
+                          <ChatRow role={message.role}>
+                            <Markdown>{message.content}</Markdown>
+                          </ChatRow>
+                        </MessageScrollerItem>
+                      ))}
+                      {pending && (
+                        <MessageScrollerItem>
+                          <ChatRow role="assistant">
+                            <TypingDots />
+                          </ChatRow>
+                        </MessageScrollerItem>
+                      )}
+                    </MessageScrollerContent>
+                  </MessageScrollerViewport>
+                  <MessageScrollerButton />
+                </MessageScroller>
+              </CardContent>
+            )}
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel minSize="15%" defaultSize="30%">
+            <CardFooter className="flex h-full min-h-0 flex-col border-t-0 bg-transparent">
+              <form
+                onSubmit={onSubmit}
+                className="flex h-full min-h-0 w-full flex-1 flex-col gap-2"
+              >
+                <TranscriptionComparison comparison={comparison} />
+
+                {error && (
+                  <p role="alert" className="text-sm text-destructive">
+                    {error}
+                  </p>
+                )}
+
+                <InputGroup className="relative min-h-0 flex-1 bg-muted/50">
+                  <InputGroupTextarea
+                    name="message"
+                    id="chat-message"
+                    aria-label="Message"
+                    placeholder="Ask your question..."
+                    value={input}
+                    onChange={(event) => setInput(event.target.value)}
+                    onKeyDown={onKeyDown}
+                    className="h-full min-h-0 w-full resize-none overflow-y-auto pr-12"
+                  />
+
+                  <InputGroupButton
+                    type="submit"
+                    variant="default"
+                    size="icon-sm"
+                    disabled={!canSend}
+                    className="absolute bottom-2 right-2 top-1 z-10 bg-coral text-white hover:bg-coral/85"
+                  >
+                    <ArrowUpIcon />
+                    <span className="sr-only">Send</span>
+                  </InputGroupButton>
+                </InputGroup>
+              </form>
+            </CardFooter>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       </Card>
       {/*Dialog for the user, if chat provider requires need extra steps*/}
       <ProviderSetupDialog
