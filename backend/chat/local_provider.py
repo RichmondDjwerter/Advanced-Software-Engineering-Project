@@ -151,7 +151,13 @@ class LocalLLMProvider(ChatProvider):
             raise ChatProviderError("The document image could not be read.") from e
 
         messages: list[dict[str, object]] = [
-            {"role": "system", "content": TRANSCRIPTION_PROMPT},
+            # Qwen3-VL is trained on [xmin, ymin, xmax, ymax] and ignores other orders
+            {
+                "role": "system",
+                "content": TRANSCRIPTION_PROMPT.replace(
+                    "[ymin, xmin, ymax, xmax]", "[xmin, ymin, xmax, ymax]"
+                ),
+            },
             {
                 "role": "user",
                 "content": [
@@ -176,7 +182,8 @@ class LocalLLMProvider(ChatProvider):
                     },
                 },
             )
-            return parse_transcription(answer)
+            logger.warning("Local LLM transcription raw answer: /n%s", answer)
+            return parse_transcription(answer, xy_first=True)
         except RuntimeError as e:
             raise ChatProviderError(str(e)) from e
         except ValueError as e:
