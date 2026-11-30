@@ -64,7 +64,9 @@ export function TranscriptionReview({
   onSave: () => void;
 }) {
   const resolved = choices.filter((choice) => choice !== null).length;
-  const changed = choices.some((c) => c === "proposed" || c === "both");
+  const changed = choices.some(
+    (c) => c === "proposed" || c === "both" || c === "none",
+  );
   const imageInfo = {
     url: `/api/uploads?name=${encodeURIComponent(image.name)}`,
     width: image.width,
@@ -188,6 +190,15 @@ export function TranscriptionReview({
                             onClick={() => choose(index, "both")}
                           >
                             Both
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            aria-label={`Remove row ${index + 1}`}
+                            disabled={saving}
+                            onClick={() => choose(index, "none")}
+                          >
+                            None
                           </Button>
                         </>
                       ) : (

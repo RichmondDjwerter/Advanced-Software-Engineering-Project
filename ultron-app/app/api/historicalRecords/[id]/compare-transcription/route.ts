@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { API_URL } from "@/app/lib/api";
 import { backendError } from "@/app/api/backendError";
+import { postJson, requestFailed } from "@/app/api/backendRequest";
 
 type Ctx = RouteContext<"/api/historicalRecords/[id]/compare-transcription">;
 
@@ -18,23 +19,17 @@ export async function POST(request: Request, ctx: Ctx) {
   }
 
   try {
-    const res = await fetch(
+    // not fetch: Node's fetch gives up after 5 minutes, a model can take longer
+    const res = await postJson(
       `${API_URL}/historical_records/${encodeURIComponent(id)}/compare-transcription`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ provider }),
-        signal: request.signal,
-      },
+      { provider },
+      { signal: request.signal },
     );
     if (!res.ok) {
       return backendError(res, "The transcription is currently unavailable.");
     }
     return NextResponse.json(await res.json());
-  } catch {
-    return NextResponse.json(
-      { error: "Could not reach the backend." },
-      { status: 502 },
-    );
+  } catch (error) {
+    return requestFailed(error, "The transcription");
   }
 }
