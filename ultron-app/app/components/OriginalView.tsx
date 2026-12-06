@@ -1,6 +1,11 @@
 "use client";
 
-import { Card, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardDescription,
+} from "@/components/ui/card";
 import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { useRecordRevision } from "@/app/components/RecordRevision";
 import { useEffect, useState } from "react";
@@ -57,17 +62,23 @@ export function OriginalView({
   }, [id, revision]);
 
   return (
-    <Card className="h-full">
-      <CardHeader>
-        <CardTitle>Original</CardTitle>
+    <Card className="h-full rounded-[1.4rem] border border-blue-100/90 bg-white/85 shadow-[0_12px_36px_rgba(42,79,115,0.07)]">
+      <CardHeader className="border-b border-blue-50 px-5 pb-4 pt-5 sm:px-6">
+        <CardTitle className="font-sans text-sm font-semibold tracking-wide text-[#24435e]">
+          Original page
+        </CardTitle>
+        <CardDescription className="text-xs">
+          Select a highlighted line to follow it in the transcription.
+        </CardDescription>
       </CardHeader>
 
       {record && (
-        <div className="flex min-h-0 flex-1 flex-col justify-center">
+        <div className="flex min-h-0 flex-1 flex-col justify-center px-3 pb-3 sm:px-4 sm:pb-4">
           <ImageWithZoom
             key={id}
             id={id}
             name={record.name}
+            imageFilename={record.image_filename}
             lines={record.lines}
             imageWidth={record.image_width}
             imageHeight={record.image_height}

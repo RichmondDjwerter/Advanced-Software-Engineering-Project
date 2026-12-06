@@ -109,7 +109,7 @@ export function ProviderSetupDialog({
             type="button"
             onClick={onCheck}
             disabled={checking}
-            className="bg-coral text-white hover:bg-coral/85"
+            className="bg-brand-blue text-white hover:bg-brand-blue/85"
           >
             Check again
           </Button>

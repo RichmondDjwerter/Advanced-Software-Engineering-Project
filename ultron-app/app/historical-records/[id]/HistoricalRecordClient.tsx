@@ -190,80 +190,90 @@ export default function HistoricalRecordClient({
       recordId={id}
       initialProcessingStatus={processingStatus}
     >
-      <div className="flex items-center gap-3">
-        <Link href="/historical-records">
-          <Button variant="outline" size="icon" aria-label="Go Back">
+      <div className="flex flex-wrap items-center gap-3 border-b border-blue-100/80 pb-5 sm:pb-6">
+        <Link href="/historical-records" aria-label="Back to archive">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Go Back"
+            className="size-10 rounded-xl border-blue-100 bg-white/80 text-slate-600 shadow-sm hover:bg-blue-50"
+          >
             <ArrowLeftIcon />
           </Button>
         </Link>
+        <div className="min-w-0 flex-1">
+          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-blue-700">
+            READING ROOM
+          </p>
+          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-[#17344f] sm:text-3xl">
+            {editing ? (
+              <span className="inline-flex min-w-0 flex-1 items-center gap-1">
+                <Input
+                  ref={inputRef}
+                  value={editedName}
+                  onChange={(event) => setEditedName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void saveName();
+                    }
 
-        <h1 className="flex min-w-0 flex-1 items-center gap-1 font-heading text-2xl font-medium tracking-tight">
-          Document{" "}
-          {editing ? (
-            <span className="inline-flex min-w-0 flex-1 items-center gap-1">
-              <Input
-                ref={inputRef}
-                value={editedName}
-                onChange={(event) => setEditedName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void saveName();
-                  }
+                    if (event.key === "Escape") {
+                      cancelEditing();
+                    }
+                  }}
+                  disabled={saving}
+                  aria-label="Record filename"
+                  className="h-10 min-w-0 flex-1 rounded-xl border-blue-100 bg-white font-sans text-base"
+                />
 
-                  if (event.key === "Escape") {
-                    cancelEditing();
-                  }
-                }}
-                disabled={saving}
-                aria-label="Record filename"
-                className="h-9 min-w-0 flex-1"
-              />
+                <span className="shrink-0 whitespace-nowrap">{extension}</span>
 
-              <span className="shrink-0 whitespace-nowrap">{extension}</span>
+                <Button
+                  size="sm"
+                  onClick={() => void saveName()}
+                  disabled={saving}
+                  className="shrink-0"
+                >
+                  {saving ? "Saving..." : "Save"}
+                </Button>
 
-              <Button
-                size="sm"
-                onClick={() => void saveName()}
-                disabled={saving}
-                className="shrink-0"
-              >
-                {saving ? "Saving..." : "Save"}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={cancelEditing}
+                  disabled={saving}
+                  className="shrink-0"
+                >
+                  Cancel
+                </Button>
+              </span>
+            ) : (
+              <>
+                <span className="min-w-0 truncate" title={editableName}>
+                  {editableName}
+                </span>
+                <span className="shrink-0 whitespace-nowrap">{extension}</span>
 
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={cancelEditing}
-                disabled={saving}
-                className="shrink-0"
-              >
-                Cancel
-              </Button>
-            </span>
-          ) : (
-            <>
-              <span className="min-w-0 truncate">{editableName}</span>
-              <span className="shrink-0 whitespace-nowrap">{extension}</span>
-
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Edit Record"
-                onClick={startEditing}
-                className="shrink-0"
-              >
-                <EditIcon />
-              </Button>
-            </>
-          )}
-        </h1>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Edit Record"
+                  onClick={startEditing}
+                  className="size-8 shrink-0 rounded-lg border-blue-100 bg-white/80"
+                >
+                  <EditIcon />
+                </Button>
+              </>
+            )}
+          </h1>
+        </div>
 
         <DeleteButton id={id} redirectUrl="/historical-records" />
       </div>
 
-      <div className="flex flex-1 flex-col justify-start gap-10 pt-4">
-        <div className="grid auto-rows-[26rem] gap-6 lg:auto-rows-[clamp(24rem,58vh,34rem)] lg:grid-cols-2">
+      <div className="flex flex-1 flex-col justify-start gap-6 pt-1">
+        <div className="grid gap-5 lg:auto-rows-[minmax(32rem,62vh)] lg:grid-cols-2">
           <OriginalView
             id={id}
             activeLine={activeLine}

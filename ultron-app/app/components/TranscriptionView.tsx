@@ -117,6 +117,29 @@ export function TranscriptionView({
     return () => controller.abort();
   }, [recordId, revision]);
 
+  async function refreshTranslationAndLanguage(transcription: string) {
+    try {
+      setDetectedLanguage(await translate(recordId, transcription));
+    } catch (err) {
+      console.error(err);
+      try {
+        setDetectedLanguage(await detectHistoricalRecordLanguage(recordId));
+      } catch (languageError) {
+        console.error(languageError);
+        setDetectedLanguage(null);
+      }
+      // The transcription and its line boxes were already saved. Refresh the
+      // views even if translation could not be generated.
+      refresh();
+      toast.add({
+        title: "Translation not updated",
+        description:
+          "The transcription was saved, but the translation could not be updated.",
+        type: "error",
+      });
+    }
+  }
+
   function renderContent() {
     if (loading || processingStatus === "transcribing") {
       return (
@@ -160,20 +183,8 @@ export function TranscriptionView({
             revision_source: "Manual edit",
           });
           setText(edited);
-          refresh();
-
-          // The translation follows the transcription.
-          try {
-            setDetectedLanguage(await translate(recordId, edited));
-          } catch (err) {
-            console.error(err);
-            toast.add({
-              title: "Translation not updated",
-              description:
-                "The transcription was saved, but the translation could not be updated.",
-              type: "error",
-            });
-          }
+          setDetectedLanguage(null);
+          await refreshTranslationAndLanguage(edited);
         }}
         actions={
           <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
@@ -187,26 +198,27 @@ export function TranscriptionView({
                   revision_source: `Restored version ${snapshot.revision}`,
                 });
                 setText(snapshot.extracted_text);
-                refresh();
-                try {
-                  setDetectedLanguage(
-                    await translate(recordId, snapshot.extracted_text),
-                  );
-                } catch (err) {
-                  console.error(err);
-                  toast.add({
-                    title: "Translation not updated",
-                    description:
-                      "The transcription was restored, but its translation could not be refreshed.",
-                    type: "error",
-                  });
-                }
+                setDetectedLanguage(null);
+                await refreshTranslationAndLanguage(snapshot.extracted_text);
               }}
             />
             <span
-              className="rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground"
+              role="status"
               aria-live="polite"
+              className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm ${
+                detectedLanguage
+                  ? "border-emerald-200 bg-emerald-50/90 text-emerald-800"
+                  : "border-rose-200 bg-rose-50/90 text-rose-800"
+              }`}
             >
+              <span
+                aria-hidden="true"
+                className={`size-2 rounded-full ring-2 ring-offset-1 ${
+                  detectedLanguage
+                    ? "bg-emerald-500 ring-emerald-100 ring-offset-emerald-50"
+                    : "bg-rose-500 ring-rose-100 ring-offset-rose-50"
+                }`}
+              />
               {detectedLanguage
                 ? `Detected: ${detectedLanguage}`
                 : "Language not detected"}
@@ -224,9 +236,9 @@ export function TranscriptionView({
               tabIndex={0}
               aria-label={`Scroll to line ${index + 1} in the manuscript image`}
               aria-pressed={selectedLine === index}
-              className={`block cursor-pointer rounded-sm transition-colors hover:bg-coral/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+              className={`-mx-2 block cursor-pointer rounded-md px-2 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
                 activeLine === index || selectedLine === index
-                  ? "bg-coral/20 outline outline-1 outline-coral/50"
+                  ? "bg-blue-100/80 outline outline-1 outline-blue-300/80"
                   : ""
               }`}
               onMouseEnter={() => onLineHover(index)}

@@ -5,12 +5,12 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-  CardAction,
 } from "@/components/ui/card";
 import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { DeleteButton } from "@/app/components/DeleteButton";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProcessingStatus } from "@/app/types/historicalRecord";
+import { ArrowUpRightIcon, FileImageIcon } from "lucide-react";
 
 const STATUS_LABELS: Record<NonNullable<ProcessingStatus>, string> = {
   transcribing: "Transcribing…",
@@ -22,6 +22,7 @@ const STATUS_LABELS: Record<NonNullable<ProcessingStatus>, string> = {
 type Props = {
   id: string;
   name: string;
+  imageFilename?: string | null;
   description: string | null;
   processingStatus?: ProcessingStatus;
 };
@@ -29,6 +30,7 @@ type Props = {
 export function RecordCard({
   id,
   name,
+  imageFilename,
   description,
   processingStatus = null,
 }: Props) {
@@ -38,38 +40,68 @@ export function RecordCard({
   const extension = hasExtension ? name.slice(extensionIndex) : "";
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex min-w-0 pr-2" title={name}>
-          <span className="min-w-0 truncate">{baseName}</span>
-          {extension && <span className="shrink-0">{extension}</span>}
-        </CardTitle>
-        <CardDescription>
-          {processingStatus ? (
-            <span
-              className={`flex items-center gap-2 ${
-                processingStatus === "failed" ? "text-destructive" : ""
-              }`}
-              aria-live="polite"
+    <Card className="group h-full rounded-[1.35rem] border border-blue-100/90 bg-white/90 p-3 shadow-[0_10px_34px_rgba(42,79,115,0.075)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(42,79,115,0.13)] sm:p-3.5">
+      <div className="relative overflow-hidden rounded-[1.05rem] bg-[#edf3f8]">
+        <ImageWithZoom
+          key={`${id}-${name}`}
+          id={id}
+          name={name}
+          imageFilename={imageFilename}
+          containerClassName="px-0"
+          frameClassName="aspect-[1.42/1] rounded-[1.05rem] bg-[#eaf1f6]"
+        />
+      </div>
+      <CardHeader className="gap-2 px-1 pt-2 pb-1">
+        <div className="flex min-w-0 items-start gap-3">
+          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100/80">
+            <FileImageIcon className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <CardTitle
+              className="flex min-w-0 pr-1 text-[15px] leading-5 text-[#24435e]"
+              title={name}
             >
-              {processingStatus !== "failed" && <Spinner className="size-4" />}
-              {STATUS_LABELS[processingStatus]}
-            </span>
-          ) : (
-            description
-          )}
-        </CardDescription>
-        <CardAction className="flex shrink-0 items-center gap-2 whitespace-nowrap">
+              <span className="min-w-0 truncate">{baseName}</span>
+              {extension && <span className="shrink-0">{extension}</span>}
+            </CardTitle>
+            <CardDescription className="mt-1.5 text-xs">
+              {processingStatus ? (
+                <span
+                  className={`flex items-center gap-2 ${
+                    processingStatus === "failed" ? "text-destructive" : ""
+                  }`}
+                  aria-live="polite"
+                >
+                  {processingStatus !== "failed" && (
+                    <Spinner className="size-4" />
+                  )}
+                  {STATUS_LABELS[processingStatus]}
+                </span>
+              ) : (
+                description ||
+                `${extension.replace(".", "").toUpperCase() || "Image"} document`
+              )}
+            </CardDescription>
+          </div>
+          <DeleteButton id={id} redirectUrl="/historical-records" />
+        </div>
+        <div className="mt-2 flex items-center justify-between border-t border-blue-50 pt-3">
+          <span className="text-[11px] text-slate-400">
+            {processingStatus === "failed"
+              ? "Needs attention"
+              : processingStatus
+                ? "Preparing document"
+                : "Open to continue reading"}
+          </span>
           <Link
             href={`/historical-records/${id}`}
-            className="text-sm font-medium underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
           >
-            View Document
+            Open document
+            <ArrowUpRightIcon className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
-          <DeleteButton id={id} redirectUrl="/historical-records" />
-        </CardAction>
+        </div>
       </CardHeader>
-      <ImageWithZoom key={`${id}-${name}`} id={id} name={name} />
     </Card>
   );
 }

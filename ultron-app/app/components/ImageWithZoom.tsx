@@ -5,12 +5,14 @@ import { CardContent } from "@/components/ui/card";
 import Image from "next/image";
 import { Maximize2Icon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 import type { OCRLine } from "@/app/types/historicalRecord";
 
 // Props the component gets from outside
 type Props = {
   id: string;
   name: string;
+  imageFilename?: string | null;
   lines?: OCRLine[];
   imageWidth?: number | null;
   imageHeight?: number | null;
@@ -19,6 +21,8 @@ type Props = {
   selectedLine?: number | null;
   selectionVersion?: number;
   onLineClick?: (line: number) => void;
+  containerClassName?: string;
+  frameClassName?: string;
 };
 
 function scrollSelectedLine(
@@ -55,6 +59,7 @@ function scrollSelectedLine(
 export function ImageWithZoom({
   id,
   name,
+  imageFilename,
   lines = [],
   imageWidth,
   imageHeight,
@@ -63,6 +68,8 @@ export function ImageWithZoom({
   selectedLine,
   selectionVersion,
   onLineClick,
+  containerClassName,
+  frameClassName,
 }: Props) {
   const [imageNotFound, setImageNotFound] = useState(false);
   const [imageZoomed, setImageZoomed] = useState(false);
@@ -80,27 +87,30 @@ export function ImageWithZoom({
     return () => cancelAnimationFrame(frame);
   }, [selectedLine, selectionVersion, imageZoomed, lines]);
 
-  function renderImage() {
+  function renderImage(expanded = false) {
+    const width = imageWidth ?? 1200;
+    const height = imageHeight ?? 900;
+
     return (
       <div
         ref={(element) => {
-          imageScrollContainers.current[imageZoomed ? "zoom" : "card"] =
-            element;
+          imageScrollContainers.current[expanded ? "zoom" : "card"] = element;
         }}
-        className="relative max-h-full max-w-full overflow-auto"
+        className="relative h-full w-full overflow-auto overscroll-contain"
         onMouseLeave={() => onLineHover?.(null)}
+        onClick={expanded ? (event) => event.stopPropagation() : undefined}
       >
-        <div className="relative">
+        <div className="relative w-full">
           <Image
             id="image-with-zoom"
             key={name}
-            src={`/api/uploads?name=${encodeURIComponent(id)}.${name.split(".").pop()}`}
+            src={`/api/uploads?name=${encodeURIComponent(imageFilename || `${id}.${name.split(".").pop()}`)}`}
             alt={name}
-            width={imageWidth ?? 1200}
-            height={imageHeight ?? 900}
+            width={width}
+            height={height}
             sizes="100vw"
             loading="eager"
-            className="block max-h-full w-full object-contain"
+            className="block h-auto w-full max-w-none object-contain"
             onError={() => setImageNotFound(true)}
           />
           {lines.map((line, index) => (
@@ -112,10 +122,10 @@ export function ImageWithZoom({
               tabIndex={0}
               aria-label={`Go to transcription line ${index + 1}`}
               aria-pressed={selectedLine === index}
-              className={`absolute cursor-pointer rounded-sm border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
+              className={`absolute cursor-pointer rounded-sm border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
                 activeLine === index || selectedLine === index
-                  ? "border-coral bg-coral/25"
-                  : "border-transparent hover:border-coral/70 hover:bg-coral/10"
+                  ? "border-brand-blue bg-brand-blue/25"
+                  : "border-transparent hover:border-brand-blue/70 hover:bg-brand-blue/10"
               }`}
               style={{
                 left: `${line.x * 100}%`,
@@ -143,8 +153,13 @@ export function ImageWithZoom({
   }
 
   return (
-    <CardContent>
-      <div className="relative flex aspect-video items-center justify-center overflow-hidden rounded-lg bg-muted text-muted-foreground">
+    <CardContent className={cn("", containerClassName)}>
+      <div
+        className={cn(
+          "relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-[#edf3f8] text-slate-500",
+          frameClassName,
+        )}
+      >
         {imageNotFound ? <span>Image not found</span> : <>{renderImage()}</>}
         {!imageNotFound && (
           <Button
@@ -163,24 +178,23 @@ export function ImageWithZoom({
 
       {imageZoomed && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+          className="fixed inset-0 z-50 overflow-hidden bg-slate-950"
           role="dialog"
           aria-modal="true"
           aria-label={name}
-          onClick={() => setImageZoomed(false)}
         >
           <Button
             type="button"
             variant="secondary"
             size="icon"
-            className="absolute right-4 top-4 z-10"
+            className="fixed right-4 top-4 z-10 shadow-lg"
             onClick={() => setImageZoomed(false)}
             aria-label="Close zoomed image"
             title="Close"
           >
             <XIcon />
           </Button>
-          {renderImage()}
+          <div className="absolute inset-0">{renderImage(true)}</div>
         </div>
       )}
     </CardContent>

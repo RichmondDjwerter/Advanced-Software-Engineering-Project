@@ -286,7 +286,7 @@ export function TranscriptionReview({
             Close
           </Button>
           <Button
-            className="bg-coral text-white hover:bg-coral/85"
+            className="bg-brand-blue text-white hover:bg-brand-blue/85"
             disabled={saving || !changed}
             onClick={onSave}
           >

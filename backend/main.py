@@ -1,6 +1,7 @@
 import json
 import logging
 from datetime import datetime
+from difflib import SequenceMatcher
 from io import BytesIO
 from pathlib import Path
 
@@ -184,9 +185,12 @@ def record_response(record: HistoricalRecord):
     except json.JSONDecodeError:
         lines = []
 
+    image_path = next(UPLOAD_DIR.glob(f"{record.id}.*"), None)
+
     return {
         "id": record.id,
         "name": record.name,
+        "image_filename": image_path.name if image_path else None,
         "description": record.description,
         "extracted_text": record.extracted_text,
         "translated_text": record.translated_text,
@@ -199,6 +203,29 @@ def record_response(record: HistoricalRecord):
         "created_at": record.created_at.isoformat(),
         "updated_at": record.updated_at.isoformat(),
     }
+
+
+def _reconcile_line_boxes(old_text: str, new_text: str, old_boxes: list) -> list | None:
+    """Preserve line coordinates for unchanged or one-to-one edited lines."""
+    old_lines = old_text.split("\n")
+    new_lines = new_text.split("\n")
+    if not new_text.strip() or len(old_boxes) != len(old_lines):
+        return None
+
+    mapped: list[dict | None] = [None] * len(new_lines)
+    matcher = SequenceMatcher(a=old_lines, b=new_lines, autojunk=False)
+    for tag, old_start, old_end, new_start, new_end in matcher.get_opcodes():
+        old_count = old_end - old_start
+        new_count = new_end - new_start
+        if tag == "equal" or (tag == "replace" and old_count == new_count):
+            for offset in range(new_count):
+                box = dict(old_boxes[old_start + offset])
+                box["text"] = new_lines[new_start + offset]
+                mapped[new_start + offset] = box
+
+    if any(box is None for box in mapped):
+        return None
+    return mapped
 
 
 def _snapshot_dict(snapshot: TranscriptionSnapshot) -> dict[str, object]:
@@ -642,8 +669,10 @@ def update_historical_record(
         # Preserve the previous evidence before advancing the chat source revision.
         _save_current_snapshot(db, record, "Before source update")
         record.transcription_revision += 1
-        if transcription_changed and "translated_text" not in changes:
-            record.translated_text = None
+        if transcription_changed:
+            record.detected_language = None
+            if "translated_text" not in changes:
+                record.translated_text = None
 
     if lines is not None:
         if lines and len(lines) != len(new_text.split("\n")):
@@ -656,9 +685,11 @@ def update_historical_record(
             old_lines = json.loads(record.line_data)
         except json.JSONDecodeError:
             old_lines = []
-        if old_lines and len(old_lines) != len(new_text.split("\n")):
-            # Old coordinates no longer match line numbers in the edited text.
-            record.line_data = None
+        if old_lines:
+            updated_lines = _reconcile_line_boxes(old_text, new_text, old_lines)
+            record.line_data = (
+                json.dumps(updated_lines) if updated_lines is not None else None
+            )
 
     for field, value in changes.items():
         setattr(record, field, value)

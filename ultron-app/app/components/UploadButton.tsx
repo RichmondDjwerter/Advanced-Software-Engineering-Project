@@ -3,11 +3,16 @@
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
+import type { ReactNode } from "react";
 
 export function UploadButton({
   onUploadSuccess = () => {},
+  className,
+  children = "Upload a document",
 }: {
   onUploadSuccess?: () => void | Promise<void>;
+  className?: string;
+  children?: ReactNode;
 }) {
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
@@ -59,7 +64,8 @@ export function UploadButton({
     <label
       className={cn(
         buttonVariants({ variant: "default", size: "lg" }),
-        "cursor-pointer bg-coral text-white hover:bg-coral/85 focus-within:ring-3 focus-within:ring-coral/40",
+        "h-12 cursor-pointer rounded-full bg-primary px-6 text-white shadow-[0_10px_24px_rgba(30,94,150,0.2)] hover:bg-primary/90 focus-within:ring-3 focus-within:ring-primary/30",
+        className,
       )}
     >
       <input
@@ -68,7 +74,7 @@ export function UploadButton({
         className="sr-only"
         onChange={handleUpload}
       />
-      Upload Document
+      {children}
     </label>
   );
 }

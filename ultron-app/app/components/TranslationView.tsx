@@ -26,7 +26,7 @@ export function TranslationView({
   onLineClick,
 }: Props) {
   return (
-    <Card className="h-full">
+    <Card className="h-full rounded-[1.4rem] border border-blue-100/90 bg-white/90 shadow-[0_12px_36px_rgba(42,79,115,0.07)]">
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
@@ -36,12 +36,18 @@ export function TranslationView({
         }}
         className="min-h-0 flex-1 gap-(--card-spacing)"
       >
-        <CardHeader>
-          <TabsList variant="line" className="-my-[5px] -ml-[9px]">
-            <TabsTrigger value="transcription" className="after:bg-coral">
+        <CardHeader className="border-b border-blue-50 px-5 pb-4 pt-5 sm:px-6">
+          <TabsList variant="line" className="-my-[5px] -ml-[9px] gap-3">
+            <TabsTrigger
+              value="transcription"
+              className="px-2 text-sm after:bg-brand-blue"
+            >
               Transcription
             </TabsTrigger>
-            <TabsTrigger value="translation" className="after:bg-coral">
+            <TabsTrigger
+              value="translation"
+              className="px-2 text-sm after:bg-brand-blue"
+            >
               Translation
             </TabsTrigger>
           </TabsList>

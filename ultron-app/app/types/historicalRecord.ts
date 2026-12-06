@@ -11,6 +11,7 @@ export type ProcessingStatus = "transcribing" | "translating" | "failed" | null;
 export interface HistoricalRecord {
   id: string;
   name: string;
+  image_filename?: string | null;
   description: string;
   extracted_text?: string | null;
   translated_text?: string | null;
