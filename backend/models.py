@@ -56,6 +56,8 @@ class HistoricalRecord(Base):
     transcription_revision: Mapped[int] = mapped_column(
         Integer, default=1, nullable=False
     )
+    # "transcribing", "translating" or "failed" while an upload is processed
+    processing_status: Mapped[str | None] = mapped_column(String(16), nullable=True)
 
     # chat messages of the record, oldest first
     chat_messages: Mapped[list[ChatMessage]] = relationship(

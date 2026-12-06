@@ -6,6 +6,8 @@ export interface OCRLine {
   height: number;
 }
 
+export type ProcessingStatus = "transcribing" | "translating" | "failed" | null;
+
 export interface HistoricalRecord {
   id: string;
   name: string;
@@ -17,6 +19,8 @@ export interface HistoricalRecord {
   image_height?: number | null;
   detected_language?: string | null;
   transcription_revision?: number;
+  /** set while OCR or translation of a new upload runs in the background */
+  processing_status?: ProcessingStatus;
   created_at: string;
   updated_at: string;
 }

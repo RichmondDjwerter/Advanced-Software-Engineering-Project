@@ -6,6 +6,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import (
+    BackgroundTasks,
     Depends,
     FastAPI,
     File,
@@ -22,7 +23,7 @@ from starlette.concurrency import run_in_threadpool
 
 from chat import registry
 from chat.base import ChatProvider, ChatProviderError, ProviderMessage
-from database import Base, engine, get_db
+from database import Base, SessionLocal, engine, get_db
 from language_detection import detect_language
 from models import ChatMessage, HistoricalRecord, TranscriptionSnapshot
 from ocr import OCRResult, transcribe_image
@@ -47,6 +48,7 @@ def migrate_historical_record_columns(database_engine: Engine = engine) -> None:
         "image_height": "INTEGER",
         "detected_language": "VARCHAR(16)",
         "transcription_revision": "INTEGER NOT NULL DEFAULT 1",
+        "processing_status": "VARCHAR(16)",
     }
 
     with database_engine.begin() as connection:
@@ -193,6 +195,7 @@ def record_response(record: HistoricalRecord):
         "image_height": record.image_height,
         "detected_language": record.detected_language,
         "transcription_revision": record.transcription_revision,
+        "processing_status": record.processing_status,
         "created_at": record.created_at.isoformat(),
         "updated_at": record.updated_at.isoformat(),
     }
@@ -427,6 +430,7 @@ async def translate_historical_record(
 
 @app.post("/historical_records")
 async def create_historical_record(
+    background_tasks: BackgroundTasks,
     image: UploadFile = File(...),
     db: Session = Depends(get_db),
 ):
@@ -483,69 +487,19 @@ async def create_historical_record(
 
     original_name = Path(image.filename or "historical-document").name
 
-    # Run TrOCR on the uploaded image.
-
-    try:
-        ocr_result = await run_in_threadpool(
-            transcribe_image,
-            image_bytes,
-        )
-
-    except Exception as error:
-        logger.exception("TrOCR failed to process the uploaded image.")
-
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "OCR could not process the image. "
-                "Check the backend model setup and try again."
-            ),
-        ) from error
-
-    if isinstance(ocr_result, OCRResult):
-        extracted_text = ocr_result.text
-        line_data = ocr_result.lines
-    else:
-        extracted_text = ocr_result
-        line_data = []
-
-    # Translate the extracted text. A failed translation does not fail the
-    # upload: the record is saved without a translation.
-
-    translated_text = None
-    detected_language = None
-
-    if extracted_text.strip():
-        detected_language = await run_in_threadpool(
-            detect_transcription_language,
-            extracted_text,
-        )
-        try:
-            translated_text = await run_in_threadpool(
-                translate_text,
-                extracted_text,
-                detected_language,
-            )
-        except Exception:
-            logger.exception("Translation failed. Saving without translation.")
-
-    # Create the database record.
+    # Save the record right away, so that it is visible while OCR and
+    # translation run in the background (see process_uploaded_record).
 
     new_record = HistoricalRecord(
         name=original_name,
-        extracted_text=extracted_text,
-        translated_text=translated_text,
         description=None,
-        line_data=json.dumps(line_data),
         image_width=image_width,
         image_height=image_height,
-        detected_language=detected_language,
+        processing_status="transcribing",
     )
 
     try:
         db.add(new_record)
-        db.flush()
-        _save_current_snapshot(db, new_record, "Initial TrOCR transcription")
         db.commit()
         db.refresh(new_record)
 
@@ -573,12 +527,79 @@ async def create_historical_record(
         file_path.write_bytes(image_bytes)
     except OSError as error:
         logger.exception("Failed to save the uploaded image.")
+        db.delete(new_record)
+        db.commit()
         raise HTTPException(
             status_code=500,
             detail="The uploaded image could not be saved.",
         ) from error
 
+    background_tasks.add_task(process_uploaded_record, new_record.id, image_bytes)
+
     return record_response(new_record)
+
+
+def process_uploaded_record(record_id: str, image_bytes: bytes) -> None:
+    """Runs OCR and translation of a new record and saves each step, so that
+    the frontend can show the transcription before the translation is done."""
+    db = SessionLocal()
+    try:
+        record = db.get(HistoricalRecord, record_id)
+        if record is None:
+            return
+
+        # Run TrOCR on the uploaded image.
+        try:
+            ocr_result = transcribe_image(image_bytes)
+        except Exception:
+            logger.exception("TrOCR failed to process the uploaded image.")
+            record.processing_status = "failed"
+            db.commit()
+            return
+
+        if isinstance(ocr_result, OCRResult):
+            extracted_text = ocr_result.text
+            line_data = ocr_result.lines
+        else:
+            extracted_text = ocr_result
+            line_data = []
+
+        has_text = bool(extracted_text.strip())
+        record.extracted_text = extracted_text
+        record.line_data = json.dumps(line_data)
+        record.processing_status = "translating" if has_text else None
+        _save_current_snapshot(db, record, "Initial TrOCR transcription")
+        db.commit()
+
+        if not has_text:
+            return
+
+        # A failed translation does not fail the upload: the record is kept
+        # without a translation.
+        detected_language = detect_transcription_language(extracted_text)
+        translated_text = None
+        try:
+            translated_text = translate_text(extracted_text, detected_language)
+        except Exception:
+            logger.exception("Translation failed. Saving without translation.")
+
+        db.refresh(record)
+        # Skip the result if the transcription was edited in the meantime.
+        if (record.extracted_text or "") == extracted_text:
+            record.translated_text = translated_text
+            record.detected_language = detected_language
+            _save_current_snapshot(db, record, "Initial TrOCR transcription")
+        record.processing_status = None
+        db.commit()
+    except Exception:
+        logger.exception("Processing of record %s failed.", record_id)
+        db.rollback()
+        record = db.get(HistoricalRecord, record_id)
+        if record is not None and record.processing_status is not None:
+            record.processing_status = "failed"
+            db.commit()
+    finally:
+        db.close()
 
 
 # RUN THE APPLICATION

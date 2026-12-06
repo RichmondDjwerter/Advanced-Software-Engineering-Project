@@ -6,7 +6,10 @@ import { useEffect, useState } from "react";
 import { CardContent } from "@/components/ui/card";
 import { API_URL, updateHistoricalRecord } from "@/app/lib/api";
 import { EditMode } from "@/app/components/EditMode";
-import { useRecordRevision } from "@/app/components/RecordRevision";
+import {
+  isProcessing,
+  useRecordRevision,
+} from "@/app/components/RecordRevision";
 import { Spinner } from "@/components/ui/spinner";
 
 type Props = {
@@ -14,7 +17,8 @@ type Props = {
 };
 
 export function EnglishTranslation({ recordId }: Props) {
-  const { revision, refresh, translating } = useRecordRevision();
+  const { revision, refresh, translating, processingStatus } =
+    useRecordRevision();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -50,7 +54,7 @@ export function EnglishTranslation({ recordId }: Props) {
     return () => controller.abort();
   }, [recordId, revision]);
 
-  if (loading || translating) {
+  if (loading || translating || isProcessing(processingStatus)) {
     return (
       <CardContent className="flex min-h-0 flex-1 flex-col">
         <div className="flex w-full flex-1 items-center justify-center">
