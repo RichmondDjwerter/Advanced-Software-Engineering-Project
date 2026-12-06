@@ -84,11 +84,43 @@ def fake_language_detection(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(main, "detect_language", lambda text: None)
 
 
-def test_upload_translates_extracted_text(client: TestClient) -> None:
+def upload(client: TestClient):
+    """Uploads an image and returns the record after OCR and translation."""
     response = client.post(
         "/historical_records",
         files={"image": ("record.png", PNG_BYTES, "image/png")},
     )
+    assert response.status_code == 200
+    # TestClient runs the background processing before it returns.
+    return client.get(f"/historical_records/{response.json()['id']}")
+
+
+def test_upload_returns_record_before_processing(client: TestClient) -> None:
+    response = client.post(
+        "/historical_records",
+        files={"image": ("record.png", PNG_BYTES, "image/png")},
+    )
+
+    assert response.status_code == 200
+    assert response.json()["processing_status"] == "transcribing"
+    assert response.json()["extracted_text"] is None
+
+
+def test_upload_marks_record_failed_when_ocr_fails(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def broken_ocr(image_bytes: bytes) -> str:
+        raise RuntimeError("model missing")
+
+    monkeypatch.setattr(main, "transcribe_image", broken_ocr)
+
+    response = upload(client)
+
+    assert response.json()["processing_status"] == "failed"
+
+
+def test_upload_translates_extracted_text(client: TestClient) -> None:
+    response = upload(client)
 
     assert response.status_code == 200
     assert response.json()["translated_text"] == "translated: fake text"
@@ -106,10 +138,7 @@ def test_upload_uses_detected_language_for_translation(
         lambda text, language=None: languages.append(language) or "translated",
     )
 
-    response = client.post(
-        "/historical_records",
-        files={"image": ("record.png", PNG_BYTES, "image/png")},
-    )
+    response = upload(client)
 
     assert response.status_code == 200
     assert languages == ["la"]
@@ -135,10 +164,7 @@ def test_upload_succeeds_when_translation_fails(
 
     monkeypatch.setattr(main, "translate_text", broken)
 
-    response = client.post(
-        "/historical_records",
-        files={"image": ("record.png", PNG_BYTES, "image/png")},
-    )
+    response = upload(client)
 
     assert response.status_code == 200
     assert response.json()["extracted_text"] == "fake text"
@@ -156,10 +182,7 @@ def test_upload_keeps_detected_language_when_translation_fails(
 
     monkeypatch.setattr(main, "translate_text", broken_translation)
 
-    response = client.post(
-        "/historical_records",
-        files={"image": ("record.png", PNG_BYTES, "image/png")},
-    )
+    response = upload(client)
 
     assert response.status_code == 200
     assert response.json()["detected_language"] == "la"
@@ -168,10 +191,7 @@ def test_upload_keeps_detected_language_when_translation_fails(
 def test_upload_image_creates_historical_record(
     client: TestClient, tmp_path: Path
 ) -> None:
-    response = client.post(
-        "/historical_records",
-        files={"image": ("record.png", PNG_BYTES, "image/png")},
-    )
+    response = upload(client)
 
     assert response.status_code == 200
     record = response.json()

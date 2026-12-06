@@ -6,6 +6,7 @@ import { RecordCard } from "@/app/components/RecordCard";
 import { UploadButton } from "@/app/components/UploadButton";
 import { HistoricalRecord } from "@/app/types/historicalRecord";
 import { Spinner } from "@/components/ui/spinner";
+import { isProcessing } from "@/app/components/RecordRevision";
 
 export default function HistoricalRecords() {
   const [records, setRecords] = useState<HistoricalRecord[]>([]);
@@ -34,6 +35,16 @@ export default function HistoricalRecords() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadRecords();
   }, [loadRecords]);
+
+  // Reload the list while an upload is still transcribed or translated.
+  const anyProcessing = records.some((record) =>
+    isProcessing(record.processing_status),
+  );
+  useEffect(() => {
+    if (!anyProcessing) return;
+    const timer = setInterval(loadRecords, 2000);
+    return () => clearInterval(timer);
+  }, [anyProcessing, loadRecords]);
 
   const filteredRecords = records.filter((record) =>
     record.name
@@ -90,6 +101,7 @@ export default function HistoricalRecords() {
         id={String(record.id)}
         name={record.name}
         description={record.description}
+        processingStatus={record.processing_status ?? null}
       />
     ));
   }

@@ -41,6 +41,8 @@ def client(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[TestClie
     Base.metadata.drop_all(bind=test_engine)
     Base.metadata.create_all(bind=test_engine)
     monkeypatch.setattr(main, "UPLOAD_DIR", tmp_path)
+    # The upload processing runs in a background task with its own session.
+    monkeypatch.setattr(main, "SessionLocal", TestingSessionLocal)
 
     def override_get_db():
         db = TestingSessionLocal()

@@ -33,7 +33,8 @@ export function TranscriptionView({
   selectionVersion,
   onLineClick,
 }: Props) {
-  const { revision, refresh, translate } = useRecordRevision();
+  const { revision, refresh, translate, processingStatus } =
+    useRecordRevision();
   const [text, setText] = useState("");
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
   const [transcriptionRevision, setTranscriptionRevision] = useState(1);
@@ -117,7 +118,7 @@ export function TranscriptionView({
   }, [recordId, revision]);
 
   function renderContent() {
-    if (loading) {
+    if (loading || processingStatus === "transcribing") {
       return (
         <CardContent className="flex min-h-0 flex-1 flex-col">
           <div className="flex flex-1 items-center justify-center">
@@ -132,6 +133,17 @@ export function TranscriptionView({
         <CardContent className="flex min-h-0 flex-1 flex-col">
           <p role="alert" className="m-auto text-sm text-destructive">
             Could not load the transcription. Check that the backend is running.
+          </p>
+        </CardContent>
+      );
+    }
+
+    if (processingStatus === "failed") {
+      return (
+        <CardContent className="flex min-h-0 flex-1 flex-col">
+          <p role="alert" className="m-auto text-sm text-destructive">
+            OCR could not process the image. Check the backend model setup and
+            upload the image again.
           </p>
         </CardContent>
       );

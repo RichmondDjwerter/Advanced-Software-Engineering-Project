@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import { RecordRevisionProvider } from "@/app/components/RecordRevision";
+import type { ProcessingStatus } from "@/app/types/historicalRecord";
 
 export default function HistoricalRecordClient({
   id,
@@ -24,6 +25,8 @@ export default function HistoricalRecordClient({
   const [editedName, setEditedName] = useState("");
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [processingStatus, setProcessingStatus] =
+    useState<ProcessingStatus>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [activeLine, setActiveLine] = useState<number | null>(null);
@@ -70,6 +73,7 @@ export default function HistoricalRecordClient({
         }
 
         setName(record.name);
+        setProcessingStatus(record.processing_status ?? null);
       } catch (error) {
         if (controller.signal.aborted) return;
 
@@ -182,7 +186,10 @@ export default function HistoricalRecordClient({
   }
 
   return (
-    <RecordRevisionProvider>
+    <RecordRevisionProvider
+      recordId={id}
+      initialProcessingStatus={processingStatus}
+    >
       <div className="flex items-center gap-3">
         <Link href="/historical-records">
           <Button variant="outline" size="icon" aria-label="Go Back">
