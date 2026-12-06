@@ -1,40 +1,31 @@
-# Ultron - Historical Manuscripts Analysis and Transcription Tool.
+# Ultron: a reading room for historical manuscripts
 
- ## Overview
- Ultron is a web application that makes historical (medieval) manuscripts easier to read and understand.
- A user uploads a photo of a manuscript page; Ultron transcribes the handwriting, translates the text into English and lets the user review, correct and ask questions about the document.
+Ultron is a web app for exploring historical manuscript pages. A user uploads an image and receives a draft transcription and an English translation. The original page stays alongside the text, so readers can compare the handwriting with the machine output, correct mistakes, and follow lines between the image and transcription.
 
- Developed in the course *Advanced Software Engineering* (HS2026) by Elisa, Hans, Jules, Richmond, Valery and Viola.
+The project was developed for the Advanced Software Engineering course (HS2026) by Elisa, Hans, Jules, Richmond, Valery, and Viola.
 
-## Problem and Motivation
-Medieval manuscripts are hard to read: unusual scripts, abbreviations and historical languages. Reading them takes expert knowledge and a lot of time.
-Ultron lowers this barrier by automating transcription and translation, while keeping the results editable.
+## What readers can do
 
- ## Language Focus
- Ultron focuses on medieval manuscripts written in **Castilian** and **Latin**.
- These two languages define the scope of the project.
+- Upload a manuscript page and view it in the historical-records archive.
+- Review the OCR transcription beside the original image, with line highlighting when line positions are available.
+- Edit the transcription or translation and review earlier transcription versions.
+- Generate an alternative transcription with an LLM, compare it with the OCR result, and choose which lines to keep.
+- Ask questions about the manuscript using its image, transcription, and translation as sources.
 
-  ## Objectives
- - Provide an end-to-end workflow: upload → transcribe → translate → review.
- - Reach usable transcription and translation quality for Castilian and Latin manuscripts.
- - Keep the human in the loop: every result can be corrected manually.
- - Let users explore a document by asking questions about it, with full control over where their data goes (local or cloud LLM).
+## Language detection and translation
 
- - ## Features
- - **Upload** a photo of a manuscript page.
- - **Transcription** of the handwritten text.
- - **Translation** into English, started automatically after upload.
- - **Records overview** of all uploaded manuscripts.
- - **Detail view** with zoomable original image, transcription and translation.
- - **Edit mode** to rename a record and correct transcription and translation.
- - **Chat** about a document (in progress, currently mocked). Users choose the LLM endpoint themselves in an interface:
-   - a **local LLM**, so everything stays within the project and no data leaves the user's machine, or
-   - an interface to a cloud provider such as **Claude** or **ChatGPT**.
-  
+Ultron uses FastText on the backend to predict the most likely language in the transcription. The interface shows that prediction when its score is at least 50%. “Language not detected” means the text is empty, the top prediction scored below 50%, or the detector could not run. The detector requests only the top prediction; it does not test whether multiple languages passed the threshold.
 
- ## Scope
- In scope: single-page images, Castilian and Latin, transcription and English translation.
- Out of scope (for now): user accounts, multi-page manuscripts, deployment/hosting.
+Language detection is a best-effort clue, not a guarantee that the transcription or translation is correct. Ultron's current evaluation focus is medieval Castilian and Latin. A multilingual fallback translator is available, but quality varies across languages and manuscript scripts.
 
- ## More Information
- Setup and usage: see [README.md](README.md). Technical details: see the technical documentation.
+## Models and privacy
+
+OCR and translation run in the backend using local models. The local Qwen option sends prompts and manuscript images to a llama.cpp server on the same machine. The language detector also runs locally; if its model file is missing, the backend downloads the model weights, not the manuscript text.
+
+Gemini is an optional external provider for chat and transcription comparison. When selected, the relevant document content is sent to Google's service: chat uses the transcription and conversation context, while transcription comparison sends the manuscript image. Use the local provider when the document needs to stay on the machine.
+
+## Scope
+
+Ultron currently works with one image per record. It does not provide user accounts or a hosted document service. Transcriptions and translations are drafts for review, especially when the script or language is outside the project's evaluation focus.
+
+For installation and local usage, see the [README](README.md). For implementation details, see the [technical documentation](technical_documentation.md).

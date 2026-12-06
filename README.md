@@ -1,7 +1,7 @@
 <img alt="ultron logo" src="ultron-app/public/ultron/logo.png" width=500/>
 
-## Description
-Ultron is a project developed as part of the Advanced Software Engineering course.
+## About Ultron
+Ultron helps people work with historical manuscript pages. Upload a page to get a draft transcription and English translation, then review the image and text side by side, correct the transcription, and ask questions about the document.
 
 For a detailed description of the project, its objectives, and features, please refer to [project description](project_description.md).
 
@@ -9,14 +9,21 @@ For technical details, refer to the [technical documentation](technical_document
 
 ## Technology stack
 
-| Scope | Technology |
-|---|---|
-| Frontend | React, Next.js, TypeScript |
-| Backend | Python, FastAPI |
-| Database | PostgreSQL, Docker |
-| UI components | shadcn/ui |
-| Dependency Management | uv |
-| Package Manager (Frontend) | npm |
+| Area | Technology | What it does in Ultron |
+|---|---|---|
+| Web app | Next.js, React, TypeScript | Provides the archive, manuscript workspace, and chat interface. |
+| Styling and components | Tailwind CSS, shadcn/ui | Builds the responsive interface and reusable controls. |
+| API | Python, FastAPI | Handles uploads, records, transcription, translation, and chat requests. |
+| Database | PostgreSQL, SQLAlchemy | Stores records, text, language results, and transcription history. |
+| Local development | Docker Compose | Starts PostgreSQL for local development. |
+| Line segmentation | Kraken or Ultron's built-in profile splitter | Finds text lines before OCR; `auto` uses Kraken when installed and falls back to the built-in splitter. |
+| Handwritten text recognition | TrOCR via Hugging Face Transformers and PyTorch | Reads the detected manuscript lines. The default checkpoint is `medieval-data/trocr-medieval-base`. |
+| Language detection | FastText | Predicts the most likely language locally; Ultron displays it when the score is at least 50%. |
+| English translation | Helsinki-NLP OPUS-MT via Transformers and PyTorch | Translates the transcription locally, using the multilingual model when no language-specific model is configured. |
+| Local vision-language model | Qwen3-VL served by llama.cpp | Powers local document chat and alternative-transcription comparison, including image input. |
+| Optional hosted model | Gemini API | Provides chat and transcription comparison when the user selects Gemini. Document content is sent to Google for those requests. |
+| Python dependencies | uv | Creates and synchronizes the backend environment from `backend/pyproject.toml` and `backend/uv.lock`. |
+| Frontend dependencies | npm | Installs and runs the Next.js application in `ultron-app`. |
 
 ## Getting Started 
 
@@ -64,7 +71,9 @@ Existing PostgreSQL databases are automatically upgraded with missing image meta
 
 The `--frozen` flag ensures that dependencies are installed according to the committed `uv.lock` file without modifying it.
 
-On the first non-empty translation, the backend downloads the FastText language-identification model to `backend/.cache/lid.176.ftz` (override its path with `FASTTEXT_LANGUAGE_MODEL_PATH`). The model is provided by FastText under CC-BY-SA 3.0. Detected language codes are passed to the translator; add a `TranslatorConfig` entry for a language in `backend/translation.py` when a language-specific model is available. Unmapped or detections below 50% confidence use the existing multilingual translator.
+When a record has text, the backend uses FastText to predict its most likely language. It shows that language when the top prediction reaches 50%. “Language not detected” means the text is empty, the top prediction is below 50%, or the detector could not run. FastText returns only its top prediction here, so this message does not mean that several languages passed the threshold.
+
+FastText runs on the backend. The first detection may download its model file to `backend/.cache/lid.176.ftz` (or to the location set with `FASTTEXT_LANGUAGE_MODEL_PATH`); the download contains the model, not manuscript text. Detected language codes are passed to the translator. If there is no language-specific translator configured for that code, Ultron uses its multilingual default translator. To add a language-specific model, add a `TranslatorConfig` entry in `backend/translation.py`.
 
 The detected language code is saved with each record and shown on its transcription panel. Older records with transcription text are automatically checked when opened.
 
@@ -78,7 +87,7 @@ Gemini can be used for the chat and for "Compare transcription" instead of the l
 
 ### 4. Set up and start the frontend
 
-Open a new terminal and navigate to the `frontend` directory. 
+Open a new terminal and navigate to the `ultron-app` directory.
 
 Install the dependencies: 
 
@@ -98,7 +107,7 @@ Or use:
 npm run dev 
 ```
 
-This command will build and start the application.
+This starts the application in development mode.
 
 ### 5. Access the application 
  Check if the server is running locally by following this URL: http://localhost:3000/
