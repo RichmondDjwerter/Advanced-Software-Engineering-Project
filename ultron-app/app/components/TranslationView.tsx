@@ -30,7 +30,7 @@ export function TranslationView({
   onLineAlignmentInvalidate,
 }: Props) {
   return (
-    <Card className="h-[min(78svh,48rem)] min-h-[26rem] rounded-[1.25rem] border border-slate-200/75 bg-white/95 shadow-[0_7px_24px_rgba(42,79,115,0.06)] lg:h-full lg:min-h-0">
+    <Card className="h-[min(78svh,48rem)] min-h-[26rem] rounded-[1.25rem] lg:h-full lg:min-h-0">
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
@@ -40,17 +40,17 @@ export function TranslationView({
         }}
         className="min-h-0 flex-1 gap-(--card-spacing)"
       >
-        <CardHeader className="border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
+        <CardHeader className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <TabsList variant="line" className="-my-[5px] -ml-[9px] gap-3">
             <TabsTrigger
               value="transcription"
-              className="px-2 text-sm after:bg-brand-blue"
+              className="px-2 text-sm after:bg-coral"
             >
               Transcription
             </TabsTrigger>
             <TabsTrigger
               value="translation"
-              className="px-2 text-sm after:bg-brand-blue"
+              className="px-2 text-sm after:bg-coral"
             >
               Translation
             </TabsTrigger>

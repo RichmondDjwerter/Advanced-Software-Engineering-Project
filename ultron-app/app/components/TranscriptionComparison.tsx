@@ -5,7 +5,6 @@ import { GitCompareIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
-import { detectHistoricalRecordLanguage } from "@/app/lib/api";
 import { mergeTranscription } from "@/app/components/mergeTranscription";
 import { useRecordRevision } from "@/app/components/RecordRevision";
 import { TranscriptionReview } from "@/app/components/TranscriptionReview";
@@ -110,6 +109,7 @@ export function useTranscriptionComparison(recordId: string) {
     }
 
     discard();
+    refresh();
     toast.add({ title: "Transcription overwritten", type: "success" });
 
     // The translation follows the transcription.
@@ -117,12 +117,6 @@ export function useTranscriptionComparison(recordId: string) {
       await translate(recordId, merged.extracted_text);
     } catch (err) {
       console.error(err);
-      try {
-        await detectHistoricalRecordLanguage(recordId);
-      } catch (languageError) {
-        console.error(languageError);
-      }
-      refresh();
       toast.add({
         title: "Translation not updated",
         description:
@@ -165,12 +159,12 @@ export function TranscriptionComparison({
           role="status"
           className="flex items-center gap-3 rounded-lg border p-3 text-sm"
         >
-          <Spinner className="size-5 text-brand-blue" />
+          <Spinner className="size-5 text-coral" />
           <div className="min-w-0 flex-1">
             <p>{label} is transcribing the document…</p>
             {/* the model reports no progress, so the bar shows no percentage */}
             <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-              <div className="h-full animate-pulse bg-brand-blue" />
+              <div className="h-full animate-pulse bg-coral" />
             </div>
           </div>
           <Button type="button" variant="outline" onClick={comparison.cancel}>
@@ -182,9 +176,9 @@ export function TranscriptionComparison({
       {result && (
         <div
           role="status"
-          className="flex flex-wrap items-center gap-3 rounded-lg border border-brand-blue p-3 text-sm"
+          className="flex flex-wrap items-center gap-3 rounded-lg border border-coral p-3 text-sm"
         >
-          <GitCompareIcon className="size-5 text-brand-blue" />
+          <GitCompareIcon className="size-5 text-coral" />
           <div className="min-w-0 flex-1">
             <p className="font-medium">
               {resolved ? "Review in progress" : `${label} transcription ready`}

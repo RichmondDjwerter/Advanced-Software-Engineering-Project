@@ -58,8 +58,13 @@ export function DeleteButton({
         render={
           <AlertDialogTrigger
             render={
-              <Button variant="destructive" aria-label="Delete Record">
-                <TrashIcon />
+              <Button
+                variant="outline"
+                size="icon"
+                aria-label="Delete Record"
+                className="size-10 rounded-xl"
+              >
+                <TrashIcon className="text-coral" />
               </Button>
             }
           />
@@ -68,7 +73,7 @@ export function DeleteButton({
       <AlertDialogContent size="sm">
         <AlertDialogHeader>
           <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-            <TrashIcon />
+            <TrashIcon className="text-coral" />
           </AlertDialogMedia>
           <AlertDialogTitle>Delete record?</AlertDialogTitle>
           <AlertDialogDescription>

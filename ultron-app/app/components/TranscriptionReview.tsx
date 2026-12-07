@@ -25,7 +25,7 @@ import type {
   ReviewRow,
 } from "@/app/types/transcriptionReview";
 
-const currentColor = "bg-sky-50 text-sky-900 dark:bg-sky-950 dark:text-sky-100";
+const currentColor = "bg-muted text-coral dark:bg-slate-950 dark:text-slate-100";
 const proposedColor =
   "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100";
 
@@ -286,7 +286,7 @@ export function TranscriptionReview({
             Close
           </Button>
           <Button
-            className="bg-brand-blue text-white hover:bg-brand-blue/85"
+            className="bg-coral text-white hover:bg-coral/85"
             disabled={saving || !changed}
             onClick={onSave}
           >

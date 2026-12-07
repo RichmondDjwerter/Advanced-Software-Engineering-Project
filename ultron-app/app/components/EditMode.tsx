@@ -75,7 +75,7 @@ export function EditMode({
           onChange={(event) => setDraft(event.target.value)}
           disabled={saving}
           aria-label="Edit text"
-          className="min-h-0 w-full flex-1 resize-none rounded-xl border-blue-100 bg-white/90 text-base leading-8 text-[#24435e] shadow-inner shadow-blue-950/[0.025] focus-visible:ring-brand-blue/30 field-sizing-fixed"
+          className="min-h-0 w-full flex-1 resize-none field-sizing-fixed text-base leading-8"
         />
       );
     }
@@ -131,7 +131,7 @@ export function EditMode({
         {renderBody()}
       </CardContent>
 
-      <CardFooter className="flex flex-wrap items-center gap-2 border-t border-blue-100/70 bg-[#f7faff]/80 px-4 py-3 sm:px-5">
+      <CardFooter className="gap-2">
         {editing ? (
           renderEditButtons()
         ) : (

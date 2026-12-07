@@ -363,7 +363,7 @@ export function ChatClient({
             <CardHeader className="relative flex-row items-start justify-between gap-4">
               <div>
                 <CardTitle className="flex items-center gap-2">
-                  <MessagesSquareIcon className="size-5 text-brand-blue" />
+                  <MessagesSquareIcon className="size-5 text-coral" />
                   Chat
                 </CardTitle>
                 <CardDescription>
@@ -491,7 +491,7 @@ export function ChatClient({
                     variant="default"
                     size="icon-sm"
                     disabled={!canSend}
-                    className="absolute bottom-2 right-2 top-1 z-10 bg-brand-blue text-white hover:bg-brand-blue/85"
+                    className="absolute bottom-2 right-2 top-1 z-10 bg-coral text-white hover:bg-coral/85"
                   >
                     <ArrowUpIcon />
                     <span className="sr-only">Send</span>

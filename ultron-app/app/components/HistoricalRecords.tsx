@@ -57,7 +57,7 @@ export default function HistoricalRecords() {
     if (loading) {
       return (
         <div
-          className="col-span-full flex min-h-48 items-center justify-center gap-3 text-sm text-slate-500"
+          className="col-span-full flex min-h-48 items-center justify-center gap-3 text-sm text-muted-foreground"
           role="status"
         >
           <Spinner className="size-8" />
@@ -70,7 +70,7 @@ export default function HistoricalRecords() {
       return (
         <div
           role="alert"
-          className="col-span-full flex min-h-56 flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-blue-200 bg-white/60 px-6 py-12 text-center"
+          className="col-span-full flex min-h-56 flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border px-6 py-12 text-center"
         >
           <p className="text-base font-medium text-foreground">
             Failed to load historical records.
@@ -84,8 +84,8 @@ export default function HistoricalRecords() {
 
     if (filteredRecords.length === 0) {
       return (
-        <div className="col-span-full flex min-h-64 flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-blue-200 bg-white/60 px-6 py-12 text-center">
-          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-blue-50 text-primary ring-1 ring-blue-100">
+        <div className="col-span-full flex min-h-64 flex-col items-center justify-center rounded-[1.5rem] border border-dashed border-border px-6 py-12 text-center">
+          <span className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-coral ring-1 ring-border">
             <ArchiveIcon className="size-6" />
           </span>
           <p className="text-base font-medium text-foreground">
@@ -118,13 +118,13 @@ export default function HistoricalRecords() {
     <div className="mx-auto w-full max-w-[1440px]">
       <div className="flex flex-wrap items-end justify-between gap-6 py-5 sm:py-8">
         <div className="max-w-2xl">
-          <p className="text-[10px] font-bold tracking-[0.2em] text-blue-700">
+          <p className="text-[10px] font-bold tracking-[0.2em] text-muted-foreground">
             YOUR PERSONAL ARCHIVE
           </p>
-          <h1 className="mt-2 font-heading text-4xl tracking-[-0.035em] text-[#17344f] sm:text-5xl">
+          <h1 className="mt-2 font-heading text-4xl tracking-[-0.035em] text-foreground sm:text-5xl">
             Historical records
           </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">
+          <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
             Your documents, ready to explore. Open a page to review its image,
             transcription, translation, and notes.
           </p>
@@ -133,11 +133,11 @@ export default function HistoricalRecords() {
         <UploadButton onUploadSuccess={loadRecords} className="mb-1" />
       </div>
 
-      <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-slate-200/70 bg-white/90 p-2.5 shadow-[0_5px_20px_rgba(36,74,110,0.045)] sm:flex-row sm:items-center">
+      <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-border p-2.5 sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
-            className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-slate-400"
+            className="pointer-events-none absolute left-4 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
           />
           <input
             type="search"
@@ -145,11 +145,11 @@ export default function HistoricalRecords() {
             onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search your documents"
             aria-label="Search your documents"
-            className="h-12 w-full rounded-xl border border-transparent bg-transparent py-2 pl-11 pr-4 text-sm text-slate-700 outline-none placeholder:text-slate-400 focus:border-blue-200 focus:bg-white focus:ring-4 focus:ring-blue-50"
+            className="h-12 w-full rounded-xl border border-transparent bg-transparent py-2 pl-11 pr-4 text-sm text-foreground outline-none placeholder:text-muted-foreground focus:border-border focus:bg-white focus:ring-4 focus:ring-border"
           />
         </div>
-        <div className="flex items-center justify-between border-t border-blue-50 px-3 pt-3 text-xs text-slate-500 sm:justify-end sm:border-l sm:border-t-0 sm:gap-2 sm:px-5 sm:pt-0">
-          <span className="font-medium text-slate-700">All documents</span>
+        <div className="flex items-center justify-between border-t border-border px-3 pt-3 text-xs text-muted-foreground sm:justify-end sm:border-l sm:border-t-0 sm:gap-2 sm:px-5 sm:pt-0">
+          <span className="font-medium text-foreground">All documents</span>
           <span aria-live="polite">
             {filteredRecords.length}{" "}
             {filteredRecords.length === 1 ? "record" : "records"}

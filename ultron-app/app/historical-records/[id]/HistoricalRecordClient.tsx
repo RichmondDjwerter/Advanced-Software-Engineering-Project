@@ -206,7 +206,7 @@ export default function HistoricalRecordClient({
   if (loading) {
     return (
       <div
-        className="flex flex-1 items-center justify-center gap-3 text-sm text-slate-500"
+        className="flex flex-1 items-center justify-center gap-3 text-sm text-muted-foreground"
         role="status"
       >
         <Spinner className="size-8" />
@@ -224,22 +224,22 @@ export default function HistoricalRecordClient({
       recordId={id}
       initialProcessingStatus={processingStatus}
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 pb-5 sm:pb-6">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border pb-5 sm:pb-6">
         <Link href="/historical-records" aria-label="Back to archive">
           <Button
             variant="outline"
             size="icon"
             aria-label="Go Back"
-            className="size-10 rounded-xl border-blue-100 bg-white/80 text-slate-600 shadow-sm hover:bg-blue-50"
+            className="size-10 rounded-xl"
           >
             <ArrowLeftIcon />
           </Button>
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-blue-700">
+          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-muted-foreground">
             READING ROOM
           </p>
-          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-[#17344f] sm:text-3xl">
+          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-foreground sm:text-3xl">
             {editing ? (
               <span className="inline-flex min-w-0 flex-1 items-center gap-1">
                 <Input
@@ -258,7 +258,7 @@ export default function HistoricalRecordClient({
                   }}
                   disabled={saving}
                   aria-label="Record filename"
-                  className="h-10 min-w-0 flex-1 rounded-xl border-blue-100 bg-white font-sans text-base"
+                  className="h-10 min-w-0 flex-1 rounded-xl border-border font-sans text-base"
                 />
 
                 <span className="shrink-0 whitespace-nowrap">{extension}</span>
@@ -294,7 +294,7 @@ export default function HistoricalRecordClient({
                   size="icon"
                   aria-label="Edit Record"
                   onClick={startEditing}
-                  className="size-8 shrink-0 rounded-lg border-blue-100 bg-white/80"
+                  className="size-8 shrink-0 rounded-lg border-border"
                 >
                   <EditIcon />
                 </Button>

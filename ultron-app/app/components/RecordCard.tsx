@@ -14,7 +14,6 @@ import {
   AlertCircleIcon,
   ArrowUpRightIcon,
   CheckCircle2Icon,
-  FileImageIcon,
 } from "lucide-react";
 
 const STATUS_LABELS: Record<NonNullable<ProcessingStatus>, string> = {
@@ -45,26 +44,23 @@ export function RecordCard({
   const extension = hasExtension ? name.slice(extensionIndex) : "";
 
   return (
-    <Card className="group h-full rounded-[1.25rem] border border-slate-200/75 bg-white/95 p-3 shadow-[0_7px_24px_rgba(42,79,115,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_13px_32px_rgba(42,79,115,0.1)] sm:p-3.5">
-      <div className="relative overflow-hidden rounded-[1.05rem] bg-[#edf3f8]">
+    <Card className="group h-full rounded-[1.25rem] border border-border p-3 transition-all duration-300 hover:-translate-y-0.5 sm:p-3.5">
+      <div className="relative overflow-hidden rounded-[1.05rem] bg-muted">
         <ImageWithZoom
           key={`${id}-${name}`}
           id={id}
           name={name}
           imageFilename={imageFilename}
           containerClassName="px-0"
-          frameClassName="aspect-[1.42/1] rounded-[1.05rem] bg-[#eaf1f6]"
+          frameClassName="aspect-[1.42/1] rounded-[1.05rem] bg-muted"
           showZoomControls={false}
         />
       </div>
       <CardHeader className="gap-2 px-1 pt-2 pb-1">
         <div className="flex min-w-0 items-start gap-3">
-          <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 ring-1 ring-blue-100/80">
-            <FileImageIcon className="size-4" />
-          </span>
           <div className="min-w-0 flex-1">
             <CardTitle
-              className="flex min-w-0 pr-1 text-[15px] leading-5 text-[#24435e]"
+              className="flex min-w-0 pr-1 text-[15px] leading-5 text-foreground"
               title={name}
             >
               <span className="min-w-0 truncate">{baseName}</span>
@@ -93,15 +89,15 @@ export function RecordCard({
           </div>
           <DeleteButton id={id} redirectUrl="/historical-records" />
         </div>
-        <div className="mt-2 flex items-center justify-between border-t border-blue-50 pt-3">
+        <div className="mt-2 flex items-center justify-between border-t border-border pt-3">
           <span
             aria-live="polite"
             className={`inline-flex items-center gap-1.5 text-[11px] ${
               processingStatus === "failed"
                 ? "text-destructive"
                 : processingStatus
-                  ? "text-slate-500"
-                  : "text-emerald-700"
+                  ? "text-muted-foreground"
+                  : "text-foreground"
             }`}
           >
             {processingStatus === "failed" ? (
@@ -112,14 +108,14 @@ export function RecordCard({
               "Step 2 of 2"
             ) : (
               <>
-                <CheckCircle2Icon className="size-3" />
+                <CheckCircle2Icon className="size-3 text-emerald-700" />
                 Ready to read
               </>
             )}
           </span>
           <Link
             href={`/historical-records/${id}`}
-            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-blue-700 transition-colors hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
+            className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-300"
           >
             Open document
             <ArrowUpRightIcon className="size-3.5 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />

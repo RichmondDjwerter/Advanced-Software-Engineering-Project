@@ -25,9 +25,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col bg-background">
+      <body className="min-h-full flex flex-col bg-background">
         <Nav />
-        <main className="mx-auto flex w-full max-w-[1680px] flex-1 flex-col gap-8 px-5 py-7 sm:px-8 sm:py-9 lg:px-12 xl:px-16">
+        <main className="flex w-full flex-1 flex-col gap-6 px-6 py-8 sm:px-10 lg:px-16 2xl:px-24">
           {children}
         </main>
         <Toaster />

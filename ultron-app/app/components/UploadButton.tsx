@@ -71,7 +71,7 @@ export function UploadButton({
       aria-disabled={uploading}
       className={cn(
         buttonVariants({ variant: "default", size: "lg" }),
-        "h-12 cursor-pointer rounded-full bg-primary px-6 text-white shadow-[0_8px_20px_rgba(30,94,150,0.16)] transition hover:bg-primary/90 focus-within:ring-3 focus-within:ring-primary/30",
+        "cursor-pointer bg-coral text-white hover:bg-coral/85 focus-within:ring-3 focus-within:ring-coral/40",
         uploading && "pointer-events-none opacity-75",
         className,
       )}

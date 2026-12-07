@@ -2,9 +2,9 @@
 
 import {
   Card,
+  CardDescription,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { useRecordRevision } from "@/app/components/RecordRevision";
@@ -76,9 +76,9 @@ export function OriginalView({
     Boolean(record?.lines?.length) && record?.lines?.length === textLineCount;
 
   return (
-    <Card className="min-h-0 rounded-[1.25rem] border border-slate-200/75 bg-white/95 shadow-[0_7px_24px_rgba(42,79,115,0.06)] lg:h-full">
-      <CardHeader className="border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
-        <CardTitle className="font-sans text-sm font-semibold tracking-wide text-[#24435e]">
+    <Card className="min-h-0 rounded-[1.25rem] lg:h-full">
+      <CardHeader className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
+        <CardTitle className="font-sans text-sm font-semibold tracking-wide text-foreground">
           Original page
         </CardTitle>
         <CardDescription className="text-xs">
