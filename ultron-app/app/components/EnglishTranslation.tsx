@@ -57,8 +57,18 @@ export function EnglishTranslation({ recordId }: Props) {
   if (loading || translating || isProcessing(processingStatus)) {
     return (
       <CardContent className="flex min-h-0 flex-1 flex-col">
-        <div className="flex w-full flex-1 items-center justify-center">
+        <div
+          className="flex w-full flex-1 items-center justify-center gap-3 text-center"
+          role="status"
+        >
           <Spinner className="size-8" />
+          <span className="text-sm leading-6 text-slate-500">
+            {processingStatus === "transcribing"
+              ? "Reading the page before translation…"
+              : translating || processingStatus === "translating"
+                ? "Preparing the English translation…"
+                : "Loading the translation…"}
+          </span>
         </div>
       </CardContent>
     );

@@ -12,6 +12,8 @@ type Props = {
   selectedLine: number | null;
   selectionVersion: number;
   onLineClick: (line: number) => void;
+  lineAlignmentAvailable: boolean | null;
+  onLineAlignmentInvalidate: () => void;
 };
 
 // Component to display the transcription and translation of a historical record
@@ -24,9 +26,11 @@ export function TranslationView({
   selectedLine,
   selectionVersion,
   onLineClick,
+  lineAlignmentAvailable,
+  onLineAlignmentInvalidate,
 }: Props) {
   return (
-    <Card className="h-full rounded-[1.4rem] border border-blue-100/90 bg-white/90 shadow-[0_12px_36px_rgba(42,79,115,0.07)]">
+    <Card className="h-[min(78svh,48rem)] min-h-[26rem] rounded-[1.25rem] border border-slate-200/75 bg-white/95 shadow-[0_7px_24px_rgba(42,79,115,0.06)] lg:h-full lg:min-h-0">
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
@@ -36,7 +40,7 @@ export function TranslationView({
         }}
         className="min-h-0 flex-1 gap-(--card-spacing)"
       >
-        <CardHeader className="border-b border-blue-50 px-5 pb-4 pt-5 sm:px-6">
+        <CardHeader className="border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
           <TabsList variant="line" className="-my-[5px] -ml-[9px] gap-3">
             <TabsTrigger
               value="transcription"
@@ -61,6 +65,8 @@ export function TranslationView({
             selectedLine={selectedLine}
             selectionVersion={selectionVersion}
             onLineClick={onLineClick}
+            lineAlignmentAvailable={lineAlignmentAvailable}
+            onLineAlignmentInvalidate={onLineAlignmentInvalidate}
           />
         </TabsContent>
 

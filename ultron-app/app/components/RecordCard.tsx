@@ -10,11 +10,16 @@ import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { DeleteButton } from "@/app/components/DeleteButton";
 import { Spinner } from "@/components/ui/spinner";
 import type { ProcessingStatus } from "@/app/types/historicalRecord";
-import { ArrowUpRightIcon, FileImageIcon } from "lucide-react";
+import {
+  AlertCircleIcon,
+  ArrowUpRightIcon,
+  CheckCircle2Icon,
+  FileImageIcon,
+} from "lucide-react";
 
 const STATUS_LABELS: Record<NonNullable<ProcessingStatus>, string> = {
-  transcribing: "Transcribing…",
-  translating: "Translating…",
+  transcribing: "Reading the page…",
+  translating: "Preparing translation…",
   failed: "Transcription failed",
 };
 
@@ -40,7 +45,7 @@ export function RecordCard({
   const extension = hasExtension ? name.slice(extensionIndex) : "";
 
   return (
-    <Card className="group h-full rounded-[1.35rem] border border-blue-100/90 bg-white/90 p-3 shadow-[0_10px_34px_rgba(42,79,115,0.075)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_18px_42px_rgba(42,79,115,0.13)] sm:p-3.5">
+    <Card className="group h-full rounded-[1.25rem] border border-slate-200/75 bg-white/95 p-3 shadow-[0_7px_24px_rgba(42,79,115,0.06)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_13px_32px_rgba(42,79,115,0.1)] sm:p-3.5">
       <div className="relative overflow-hidden rounded-[1.05rem] bg-[#edf3f8]">
         <ImageWithZoom
           key={`${id}-${name}`}
@@ -49,6 +54,7 @@ export function RecordCard({
           imageFilename={imageFilename}
           containerClassName="px-0"
           frameClassName="aspect-[1.42/1] rounded-[1.05rem] bg-[#eaf1f6]"
+          showZoomControls={false}
         />
       </div>
       <CardHeader className="gap-2 px-1 pt-2 pb-1">
@@ -72,7 +78,9 @@ export function RecordCard({
                   }`}
                   aria-live="polite"
                 >
-                  {processingStatus !== "failed" && (
+                  {processingStatus === "failed" ? (
+                    <AlertCircleIcon className="size-3.5" />
+                  ) : (
                     <Spinner className="size-4" />
                   )}
                   {STATUS_LABELS[processingStatus]}
@@ -86,12 +94,28 @@ export function RecordCard({
           <DeleteButton id={id} redirectUrl="/historical-records" />
         </div>
         <div className="mt-2 flex items-center justify-between border-t border-blue-50 pt-3">
-          <span className="text-[11px] text-slate-400">
-            {processingStatus === "failed"
-              ? "Needs attention"
-              : processingStatus
-                ? "Preparing document"
-                : "Open to continue reading"}
+          <span
+            aria-live="polite"
+            className={`inline-flex items-center gap-1.5 text-[11px] ${
+              processingStatus === "failed"
+                ? "text-destructive"
+                : processingStatus
+                  ? "text-slate-500"
+                  : "text-emerald-700"
+            }`}
+          >
+            {processingStatus === "failed" ? (
+              "Needs attention"
+            ) : processingStatus === "transcribing" ? (
+              "Step 1 of 2"
+            ) : processingStatus === "translating" ? (
+              "Step 2 of 2"
+            ) : (
+              <>
+                <CheckCircle2Icon className="size-3" />
+                Ready to read
+              </>
+            )}
           </span>
           <Link
             href={`/historical-records/${id}`}

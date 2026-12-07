@@ -19,6 +19,7 @@ type OriginalViewProps = {
   selectedLine: number | null;
   selectionVersion: number;
   onLineClick: (line: number) => void;
+  onLineAlignmentChange: (available: boolean) => void;
 };
 
 // Component to display the image of a historical record
@@ -29,6 +30,7 @@ export function OriginalView({
   selectedLine,
   selectionVersion,
   onLineClick,
+  onLineAlignmentChange,
 }: OriginalViewProps) {
   const { revision } = useRecordRevision();
   const [record, setRecord] = useState<HistoricalRecord | null>(null);
@@ -48,6 +50,12 @@ export function OriginalView({
         }
 
         const data: HistoricalRecord = await response.json();
+        const textLineCount = data.extracted_text?.trim()
+          ? data.extracted_text.split(/\r?\n/).length
+          : 0;
+        const lineAlignmentAvailable =
+          Boolean(data.lines?.length) && data.lines?.length === textLineCount;
+        onLineAlignmentChange(lineAlignmentAvailable);
         setRecord(data);
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -59,11 +67,17 @@ export function OriginalView({
     loadRecord();
 
     return () => controller.abort();
-  }, [id, revision]);
+  }, [id, onLineAlignmentChange, revision]);
+
+  const textLineCount = record?.extracted_text?.trim()
+    ? record.extracted_text.split(/\r?\n/).length
+    : 0;
+  const lineAlignmentAvailable =
+    Boolean(record?.lines?.length) && record?.lines?.length === textLineCount;
 
   return (
-    <Card className="h-full rounded-[1.4rem] border border-blue-100/90 bg-white/85 shadow-[0_12px_36px_rgba(42,79,115,0.07)]">
-      <CardHeader className="border-b border-blue-50 px-5 pb-4 pt-5 sm:px-6">
+    <Card className="min-h-0 rounded-[1.25rem] border border-slate-200/75 bg-white/95 shadow-[0_7px_24px_rgba(42,79,115,0.06)] lg:h-full">
+      <CardHeader className="border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
         <CardTitle className="font-sans text-sm font-semibold tracking-wide text-[#24435e]">
           Original page
         </CardTitle>
@@ -73,18 +87,20 @@ export function OriginalView({
       </CardHeader>
 
       {record && (
-        <div className="flex min-h-0 flex-1 flex-col justify-center px-3 pb-3 sm:px-4 sm:pb-4">
+        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
           <ImageWithZoom
             key={id}
             id={id}
             name={record.name}
             imageFilename={record.image_filename}
-            lines={record.lines}
+            containerClassName="h-[min(64svh,42rem)] min-h-[20rem] lg:h-full"
+            frameClassName="h-full !aspect-auto"
+            lines={lineAlignmentAvailable ? record.lines : []}
             imageWidth={record.image_width}
             imageHeight={record.image_height}
-            activeLine={activeLine}
+            activeLine={lineAlignmentAvailable ? activeLine : null}
             onLineHover={onLineHover}
-            selectedLine={selectedLine}
+            selectedLine={lineAlignmentAvailable ? selectedLine : null}
             selectionVersion={selectionVersion}
             onLineClick={onLineClick}
           />

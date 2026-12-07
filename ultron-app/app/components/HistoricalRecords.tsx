@@ -56,8 +56,12 @@ export default function HistoricalRecords() {
     // display spinner while content is loading
     if (loading) {
       return (
-        <div className="col-span-full flex min-h-48 items-center justify-center">
+        <div
+          className="col-span-full flex min-h-48 items-center justify-center gap-3 text-sm text-slate-500"
+          role="status"
+        >
           <Spinner className="size-8" />
+          Loading your archive…
         </div>
       );
     }
@@ -129,7 +133,7 @@ export default function HistoricalRecords() {
         <UploadButton onUploadSuccess={loadRecords} className="mb-1" />
       </div>
 
-      <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-white/90 bg-white/75 p-2.5 shadow-[0_8px_28px_rgba(36,74,110,0.06)] sm:flex-row sm:items-center">
+      <div className="mb-5 flex flex-col gap-4 rounded-2xl border border-slate-200/70 bg-white/90 p-2.5 shadow-[0_5px_20px_rgba(36,74,110,0.045)] sm:flex-row sm:items-center">
         <div className="relative min-w-0 flex-1">
           <Search
             aria-hidden="true"
@@ -153,7 +157,7 @@ export default function HistoricalRecords() {
         </div>
       </div>
 
-      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
         {renderContent()}
       </div>
     </div>

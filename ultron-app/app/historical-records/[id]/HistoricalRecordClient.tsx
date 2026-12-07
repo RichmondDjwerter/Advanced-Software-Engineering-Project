@@ -31,12 +31,17 @@ export default function HistoricalRecordClient({
   const [error, setError] = useState("");
   const [activeLine, setActiveLine] = useState<number | null>(null);
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
+  const [lineAlignmentAvailable, setLineAlignmentAvailable] = useState<
+    boolean | null
+  >(null);
   const [selectionVersion, setSelectionVersion] = useState(0);
   const [documentTab, setDocumentTab] = useState<
     "transcription" | "translation"
   >("transcription");
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const originalPanelRef = useRef<HTMLDivElement>(null);
+  const textPanelRef = useRef<HTMLDivElement>(null);
 
   const extension = name.match(/\.[^./]+$/)?.[0] ?? "";
   const editableName = extension ? name.slice(0, -extension.length) : name;
@@ -173,10 +178,39 @@ export default function HistoricalRecordClient({
     setDocumentTab("transcription");
   };
 
+  const scrollToReaderPanel = (panel: "original" | "text") => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+
+    const target =
+      panel === "original" ? originalPanelRef.current : textPanelRef.current;
+    if (!target) return;
+
+    target.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+  };
+
+  const selectImageLine = (line: number) => {
+    selectTranscriptionLine(line);
+    scrollToReaderPanel("text");
+  };
+
+  const selectTextLine = (line: number) => {
+    selectTranscriptionLine(line);
+    scrollToReaderPanel("original");
+  };
+
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
+      <div
+        className="flex flex-1 items-center justify-center gap-3 text-sm text-slate-500"
+        role="status"
+      >
         <Spinner className="size-8" />
+        Opening your document…
       </div>
     );
   }
@@ -190,7 +224,7 @@ export default function HistoricalRecordClient({
       recordId={id}
       initialProcessingStatus={processingStatus}
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-blue-100/80 pb-5 sm:pb-6">
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 pb-5 sm:pb-6">
         <Link href="/historical-records" aria-label="Back to archive">
           <Button
             variant="outline"
@@ -273,25 +307,35 @@ export default function HistoricalRecordClient({
       </div>
 
       <div className="flex flex-1 flex-col justify-start gap-6 pt-1">
-        <div className="grid gap-5 lg:auto-rows-[minmax(32rem,62vh)] lg:grid-cols-2">
-          <OriginalView
-            id={id}
-            activeLine={activeLine}
-            onLineHover={setActiveLine}
-            selectedLine={selectedLine}
-            selectionVersion={selectionVersion}
-            onLineClick={selectTranscriptionLine}
-          />
-          <TranslationView
-            recordId={id}
-            activeTab={documentTab}
-            onTabChange={setDocumentTab}
-            activeLine={activeLine}
-            onLineHover={setActiveLine}
-            selectedLine={selectedLine}
-            selectionVersion={selectionVersion}
-            onLineClick={selectTranscriptionLine}
-          />
+        <div className="grid min-h-0 gap-4 sm:gap-5 lg:auto-rows-[minmax(32rem,62vh)] lg:grid-cols-2">
+          <div
+            ref={originalPanelRef}
+            className="min-h-0 scroll-mt-24 lg:h-full"
+          >
+            <OriginalView
+              id={id}
+              activeLine={activeLine}
+              onLineHover={setActiveLine}
+              selectedLine={selectedLine}
+              selectionVersion={selectionVersion}
+              onLineClick={selectImageLine}
+              onLineAlignmentChange={setLineAlignmentAvailable}
+            />
+          </div>
+          <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
+            <TranslationView
+              recordId={id}
+              activeTab={documentTab}
+              onTabChange={setDocumentTab}
+              activeLine={activeLine}
+              onLineHover={setActiveLine}
+              selectedLine={selectedLine}
+              selectionVersion={selectionVersion}
+              onLineClick={selectTextLine}
+              lineAlignmentAvailable={lineAlignmentAvailable}
+              onLineAlignmentInvalidate={() => setLineAlignmentAvailable(false)}
+            />
+          </div>
         </div>
         {chat}
       </div>

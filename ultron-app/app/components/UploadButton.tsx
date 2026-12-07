@@ -3,7 +3,8 @@
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { toast } from "@/components/ui/toast";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
+import { Spinner } from "@/components/ui/spinner";
 
 export function UploadButton({
   onUploadSuccess = () => {},
@@ -14,6 +15,8 @@ export function UploadButton({
   className?: string;
   children?: ReactNode;
 }) {
+  const [uploading, setUploading] = useState(false);
+
   const handleUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const input = event.target;
     const file = input.files?.[0];
@@ -30,6 +33,7 @@ export function UploadButton({
       return;
     }
 
+    setUploading(true);
     const formData = new FormData();
     formData.append("image", file);
     const upload = fetch("/api/historicalRecords", {
@@ -44,7 +48,7 @@ export function UploadButton({
     });
     toast.promise(upload, {
       loading: `Uploading ${file.name}…`,
-      success: `${file.name} successfully uploaded.`,
+      success: `${file.name} uploaded. Transcription is starting.`,
       error: (err) =>
         err instanceof Error
           ? err.message
@@ -57,14 +61,18 @@ export function UploadButton({
       console.error(error);
     } finally {
       input.value = "";
+      setUploading(false);
     }
   };
 
   return (
     <label
+      aria-busy={uploading}
+      aria-disabled={uploading}
       className={cn(
         buttonVariants({ variant: "default", size: "lg" }),
-        "h-12 cursor-pointer rounded-full bg-primary px-6 text-white shadow-[0_10px_24px_rgba(30,94,150,0.2)] hover:bg-primary/90 focus-within:ring-3 focus-within:ring-primary/30",
+        "h-12 cursor-pointer rounded-full bg-primary px-6 text-white shadow-[0_8px_20px_rgba(30,94,150,0.16)] transition hover:bg-primary/90 focus-within:ring-3 focus-within:ring-primary/30",
+        uploading && "pointer-events-none opacity-75",
         className,
       )}
     >
@@ -72,9 +80,17 @@ export function UploadButton({
         type="file"
         accept="image/*"
         className="sr-only"
+        disabled={uploading}
         onChange={handleUpload}
       />
-      {children}
+      {uploading ? (
+        <>
+          <Spinner className="size-4" />
+          Uploading…
+        </>
+      ) : (
+        children
+      )}
     </label>
   );
 }
