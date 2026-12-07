@@ -5,6 +5,7 @@ import { GitCompareIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { detectHistoricalRecordLanguage } from "@/app/lib/api";
 import { mergeTranscription } from "@/app/components/mergeTranscription";
 import { useRecordRevision } from "@/app/components/RecordRevision";
 import { TranscriptionReview } from "@/app/components/TranscriptionReview";
@@ -109,7 +110,6 @@ export function useTranscriptionComparison(recordId: string) {
     }
 
     discard();
-    refresh();
     toast.add({ title: "Transcription overwritten", type: "success" });
 
     // The translation follows the transcription.
@@ -117,6 +117,12 @@ export function useTranscriptionComparison(recordId: string) {
       await translate(recordId, merged.extracted_text);
     } catch (err) {
       console.error(err);
+      try {
+        await detectHistoricalRecordLanguage(recordId);
+      } catch (languageError) {
+        console.error(languageError);
+      }
+      refresh();
       toast.add({
         title: "Translation not updated",
         description:

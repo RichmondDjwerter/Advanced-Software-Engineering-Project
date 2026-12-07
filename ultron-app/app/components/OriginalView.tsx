@@ -77,7 +77,7 @@ export function OriginalView({
 
   return (
     <Card className="min-h-0 rounded-[1.25rem] lg:h-full">
-      <CardHeader className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
+      <CardHeader className="min-h-20 content-center border-b border-border px-5 pb-4 pt-5 sm:px-6">
         <CardTitle className="font-sans text-sm font-semibold tracking-wide text-foreground">
           Original page
         </CardTitle>

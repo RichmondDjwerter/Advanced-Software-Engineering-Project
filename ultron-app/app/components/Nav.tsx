@@ -15,9 +15,9 @@ export default function Nav() {
   const pathname = usePathname();
 
   return (
-    <header className="border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
+    <header className="sticky top-0 z-40 border-b border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-950">
       <nav
-        className="flex w-full items-center justify-between px-6 py-4 sm:px-10 lg:px-16 2xl:px-24"
+        className="mx-auto flex w-full max-w-[1680px] items-center justify-between px-5 py-3.5 sm:px-8 lg:px-12 xl:px-16"
         aria-label="Main navigation"
       >
         <Link
@@ -25,7 +25,7 @@ export default function Nav() {
           className="text-lg font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
         >
           <Image
-            className="h-auto w-[130px]"
+            className="h-auto w-[116px] sm:w-[128px]"
             src="/ultron/logo.png"
             alt="Ultron"
             width={787}

@@ -40,7 +40,7 @@ export function TranslationView({
         }}
         className="min-h-0 flex-1 gap-(--card-spacing)"
       >
-        <CardHeader className="border-b border-border px-5 pb-4 pt-5 sm:px-6">
+        <CardHeader className="min-h-20 content-center border-b border-border px-5 pb-4 pt-5 sm:px-6">
           <TabsList variant="line" className="-my-[5px] -ml-[9px] gap-3">
             <TabsTrigger
               value="transcription"
