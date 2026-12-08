@@ -22,6 +22,9 @@ TRANSLATORS: dict[str, TranslatorConfig] = {
     DEFAULT_LANGUAGE: TranslatorConfig(
         os.getenv("TRANSLATION_MODEL_ID", "Helsinki-NLP/opus-mt-mul-en")
     ),
+    # Spanish/Castilian and Old Spanish/Castilian use the Spanish-to-English model.
+    "es": TranslatorConfig("Helsinki-NLP/opus-mt-es-en"),
+    "osp": TranslatorConfig("Helsinki-NLP/opus-mt-es-en"),
     # "la": TranslatorConfig("your-latin-to-english-model"),
 }
 

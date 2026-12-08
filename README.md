@@ -75,6 +75,8 @@ When a record has text, the backend uses FastText to predict its most likely lan
 
 FastText runs on the backend. The first detection may download its model file to `backend/.cache/lid.176.ftz` (or to the location set with `FASTTEXT_LANGUAGE_MODEL_PATH`); the download contains the model, not manuscript text. Detected language codes are passed to the translator. If there is no language-specific translator configured for that code, Ultron uses its multilingual default translator. To add a language-specific model, add a `TranslatorConfig` entry in `backend/translation.py`.
 
+Spanish/Castilian (`es`) and Old Spanish/Castilian (`osp`) use `Helsinki-NLP/opus-mt-es-en`. Older Castilian text detected as Spanish is routed through it, but the model is not specifically trained for historical Castilian.
+
 The detected language code is saved with each record and shown on its transcription panel. Older records with transcription text are automatically checked when opened.
 
 #### Optional: Gemini
