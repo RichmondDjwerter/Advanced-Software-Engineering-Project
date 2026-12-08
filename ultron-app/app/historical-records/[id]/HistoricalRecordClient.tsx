@@ -11,6 +11,8 @@ import { ArrowLeftIcon, EditIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
+import { RecordRevisionProvider } from "@/app/components/RecordRevision";
+import type { ProcessingStatus } from "@/app/types/historicalRecord";
 
 export default function HistoricalRecordClient({
   id,
@@ -23,12 +25,23 @@ export default function HistoricalRecordClient({
   const [editedName, setEditedName] = useState("");
   const [editing, setEditing] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [processingStatus, setProcessingStatus] =
+    useState<ProcessingStatus>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [activeLine, setActiveLine] = useState<number | null>(null);
   const [selectedLine, setSelectedLine] = useState<number | null>(null);
+  const [lineAlignmentAvailable, setLineAlignmentAvailable] = useState<
+    boolean | null
+  >(null);
+  const [selectionVersion, setSelectionVersion] = useState(0);
+  const [documentTab, setDocumentTab] = useState<
+    "transcription" | "translation"
+  >("transcription");
 
   const inputRef = useRef<HTMLInputElement>(null);
+  const originalPanelRef = useRef<HTMLDivElement>(null);
+  const textPanelRef = useRef<HTMLDivElement>(null);
 
   const extension = name.match(/\.[^./]+$/)?.[0] ?? "";
   const editableName = extension ? name.slice(0, -extension.length) : name;
@@ -65,6 +78,7 @@ export default function HistoricalRecordClient({
         }
 
         setName(record.name);
+        setProcessingStatus(record.processing_status ?? null);
       } catch (error) {
         if (controller.signal.aborted) return;
 
@@ -158,10 +172,45 @@ export default function HistoricalRecordClient({
     }
   };
 
+  const selectTranscriptionLine = (line: number) => {
+    setSelectedLine(line);
+    setSelectionVersion((current) => current + 1);
+    setDocumentTab("transcription");
+  };
+
+  const scrollToReaderPanel = (panel: "original" | "text") => {
+    if (!window.matchMedia("(max-width: 1023px)").matches) return;
+
+    const target =
+      panel === "original" ? originalPanelRef.current : textPanelRef.current;
+    if (!target) return;
+
+    target.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "auto"
+        : "smooth",
+      block: "start",
+    });
+  };
+
+  const selectImageLine = (line: number) => {
+    selectTranscriptionLine(line);
+    scrollToReaderPanel("text");
+  };
+
+  const selectTextLine = (line: number) => {
+    selectTranscriptionLine(line);
+    scrollToReaderPanel("original");
+  };
+
   if (loading) {
     return (
-      <div className="flex flex-1 items-center justify-center">
+      <div
+        className="flex flex-1 items-center justify-center gap-3 text-sm text-slate-500"
+        role="status"
+      >
         <Spinner className="size-8" />
+        Opening your document…
       </div>
     );
   }
@@ -171,98 +220,125 @@ export default function HistoricalRecordClient({
   }
 
   return (
-    <>
-      <div className="flex items-center gap-3">
-        <Link href="/historical-records">
-          <Button variant="outline" size="icon" aria-label="Go Back">
+    <RecordRevisionProvider
+      recordId={id}
+      initialProcessingStatus={processingStatus}
+    >
+      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 pb-5 sm:pb-6">
+        <Link href="/historical-records" aria-label="Back to archive">
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label="Go Back"
+            className="size-10 rounded-xl border-blue-100 bg-white/80 text-slate-600 shadow-sm hover:bg-blue-50"
+          >
             <ArrowLeftIcon />
           </Button>
         </Link>
+        <div className="min-w-0 flex-1">
+          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-blue-700">
+            READING ROOM
+          </p>
+          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-[#17344f] sm:text-3xl">
+            {editing ? (
+              <span className="inline-flex min-w-0 flex-1 items-center gap-1">
+                <Input
+                  ref={inputRef}
+                  value={editedName}
+                  onChange={(event) => setEditedName(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void saveName();
+                    }
 
-        <h1 className="flex min-w-0 flex-1 items-center gap-1 font-heading text-2xl font-medium tracking-tight">
-          Document{" "}
-          {editing ? (
-            <span className="inline-flex min-w-0 flex-1 items-center gap-1">
-              <Input
-                ref={inputRef}
-                value={editedName}
-                onChange={(event) => setEditedName(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter") {
-                    event.preventDefault();
-                    void saveName();
-                  }
+                    if (event.key === "Escape") {
+                      cancelEditing();
+                    }
+                  }}
+                  disabled={saving}
+                  aria-label="Record filename"
+                  className="h-10 min-w-0 flex-1 rounded-xl border-blue-100 bg-white font-sans text-base"
+                />
 
-                  if (event.key === "Escape") {
-                    cancelEditing();
-                  }
-                }}
-                disabled={saving}
-                aria-label="Record filename"
-                className="h-9 min-w-0 flex-1"
-              />
+                <span className="shrink-0 whitespace-nowrap">{extension}</span>
 
-              <span className="shrink-0 whitespace-nowrap">{extension}</span>
+                <Button
+                  size="sm"
+                  onClick={() => void saveName()}
+                  disabled={saving}
+                  className="shrink-0"
+                >
+                  {saving ? "Saving..." : "Save"}
+                </Button>
 
-              <Button
-                size="sm"
-                onClick={() => void saveName()}
-                disabled={saving}
-                className="shrink-0"
-              >
-                {saving ? "Saving..." : "Save"}
-              </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={cancelEditing}
+                  disabled={saving}
+                  className="shrink-0"
+                >
+                  Cancel
+                </Button>
+              </span>
+            ) : (
+              <>
+                <span className="min-w-0 truncate" title={editableName}>
+                  {editableName}
+                </span>
+                <span className="shrink-0 whitespace-nowrap">{extension}</span>
 
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={cancelEditing}
-                disabled={saving}
-                className="shrink-0"
-              >
-                Cancel
-              </Button>
-            </span>
-          ) : (
-            <>
-              <span className="min-w-0 truncate">{editableName}</span>
-              <span className="shrink-0 whitespace-nowrap">{extension}</span>
-
-              <Button
-                variant="outline"
-                size="icon"
-                aria-label="Edit Record"
-                onClick={startEditing}
-                className="shrink-0"
-              >
-                <EditIcon />
-              </Button>
-            </>
-          )}
-        </h1>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Edit Record"
+                  onClick={startEditing}
+                  className="size-8 shrink-0 rounded-lg border-blue-100 bg-white/80"
+                >
+                  <EditIcon />
+                </Button>
+              </>
+            )}
+          </h1>
+        </div>
 
         <DeleteButton id={id} redirectUrl="/historical-records" />
       </div>
 
-      <div className="flex flex-1 flex-col justify-start gap-10 pt-4">
-        <div className="grid auto-rows-[26rem] gap-6 lg:auto-rows-[clamp(24rem,58vh,34rem)] lg:grid-cols-2">
-          <OriginalView
-            id={id}
-            activeLine={activeLine}
-            onLineHover={setActiveLine}
-            selectedLine={selectedLine}
-            onLineClick={setSelectedLine}
-          />
-          <TranslationView
-            recordId={id}
-            activeLine={activeLine}
-            onLineHover={setActiveLine}
-            selectedLine={selectedLine}
-            onLineClick={setSelectedLine}
-          />
+      <div className="flex flex-1 flex-col justify-start gap-6 pt-1">
+        <div className="grid min-h-0 gap-4 sm:gap-5 lg:auto-rows-[minmax(32rem,62vh)] lg:grid-cols-2">
+          <div
+            ref={originalPanelRef}
+            className="min-h-0 scroll-mt-24 lg:h-full"
+          >
+            <OriginalView
+              id={id}
+              activeLine={activeLine}
+              onLineHover={setActiveLine}
+              selectedLine={selectedLine}
+              selectionVersion={selectionVersion}
+              onLineClick={selectImageLine}
+              onLineAlignmentChange={setLineAlignmentAvailable}
+            />
+          </div>
+          <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
+            <TranslationView
+              recordId={id}
+              activeTab={documentTab}
+              onTabChange={setDocumentTab}
+              activeLine={activeLine}
+              onLineHover={setActiveLine}
+              selectedLine={selectedLine}
+              selectionVersion={selectionVersion}
+              onLineClick={selectTextLine}
+              lineAlignmentAvailable={lineAlignmentAvailable}
+              onLineAlignmentInvalidate={() => setLineAlignmentAvailable(false)}
+            />
+          </div>
         </div>
         {chat}
       </div>
-    </>
+    </RecordRevisionProvider>
   );
 }

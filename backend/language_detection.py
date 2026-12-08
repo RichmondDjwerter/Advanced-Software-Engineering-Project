@@ -1,11 +1,13 @@
 import logging
 import os
 import shutil
+import ssl
 import tempfile
 from functools import cache
 from pathlib import Path
 from urllib.request import urlopen
 
+import certifi
 import fasttext  # type: ignore[import-untyped]
 
 logger = logging.getLogger(__name__)
@@ -32,7 +34,11 @@ def _download_model(model_path: Path) -> None:
 
     try:
         with (
-            urlopen(MODEL_URL, timeout=30) as response,
+            urlopen(
+                MODEL_URL,
+                timeout=30,
+                context=ssl.create_default_context(cafile=certifi.where()),
+            ) as response,
             temporary_path.open("wb") as model_file,
         ):
             shutil.copyfileobj(response, model_file)

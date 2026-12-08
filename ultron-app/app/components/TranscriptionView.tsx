@@ -5,36 +5,60 @@ import { CardContent } from "@/components/ui/card";
 import {
   API_URL,
   detectHistoricalRecordLanguage,
-  translateHistoricalRecord,
   updateHistoricalRecord,
 } from "@/app/lib/api";
 import { EditMode } from "@/app/components/EditMode";
+import { TranscriptionHistory } from "@/app/components/TranscriptionHistory";
+import { useRecordRevision } from "@/app/components/RecordRevision";
 import { Spinner } from "@/components/ui/spinner";
 import { toast } from "@/components/ui/toast";
 import type { HistoricalRecord } from "@/app/types/historicalRecord";
 
 type Props = {
   recordId: string;
+  isActive: boolean;
   activeLine: number | null;
   onLineHover: (line: number | null) => void;
   selectedLine: number | null;
+  selectionVersion: number;
   onLineClick: (line: number) => void;
+  lineAlignmentAvailable: boolean | null;
+  onLineAlignmentInvalidate: () => void;
 };
 
 export function TranscriptionView({
   recordId,
+  isActive,
   activeLine,
   onLineHover,
   selectedLine,
+  selectionVersion,
   onLineClick,
+  lineAlignmentAvailable,
+  onLineAlignmentInvalidate,
 }: Props) {
+  const { revision, refresh, translate, processingStatus } =
+    useRecordRevision();
   const [text, setText] = useState("");
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
+  const [languageChecking, setLanguageChecking] = useState(false);
+  const [languageCheckFailed, setLanguageCheckFailed] = useState(false);
+  const [transcriptionRevision, setTranscriptionRevision] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const lineElements = useRef<(HTMLSpanElement | null)[]>([]);
+  const languageStatus = languageChecking
+    ? "checking"
+    : detectedLanguage
+      ? "detected"
+      : text.trim() && !languageCheckFailed
+        ? "uncertain"
+        : "no-result";
+  const showLineAlignmentNotice =
+    Boolean(text.trim()) && lineAlignmentAvailable === false && !loading;
 
   useEffect(() => {
+    if (!isActive || !lineAlignmentAvailable) return;
     const line =
       selectedLine === null ? null : lineElements.current[selectedLine];
     const container = line?.closest<HTMLElement>(
@@ -54,7 +78,14 @@ export function TranscriptionView({
       top: verticalOffset,
       behavior: "smooth",
     });
-  }, [selectedLine, text, loading]);
+  }, [
+    selectedLine,
+    selectionVersion,
+    text,
+    loading,
+    isActive,
+    lineAlignmentAvailable,
+  ]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -71,6 +102,7 @@ export function TranscriptionView({
         }
 
         const record: HistoricalRecord = await response.json();
+        setTranscriptionRevision(record.transcription_revision ?? 1);
         const transcription =
           typeof record.extracted_text === "string"
             ? record.extracted_text
@@ -84,9 +116,13 @@ export function TranscriptionView({
         if (!language && transcription.trim()) {
           try {
             language = await detectHistoricalRecordLanguage(recordId);
+            setLanguageCheckFailed(false);
           } catch (error) {
             console.error(error);
+            setLanguageCheckFailed(true);
           }
+        } else {
+          setLanguageCheckFailed(false);
         }
 
         setDetectedLanguage(language);
@@ -105,14 +141,51 @@ export function TranscriptionView({
 
     void loadTranscription();
     return () => controller.abort();
-  }, [recordId]);
+  }, [recordId, revision]);
+
+  async function refreshTranslationAndLanguage(transcription: string) {
+    setLanguageChecking(true);
+    setLanguageCheckFailed(false);
+    try {
+      setDetectedLanguage(await translate(recordId, transcription));
+    } catch (err) {
+      console.error(err);
+      try {
+        setDetectedLanguage(await detectHistoricalRecordLanguage(recordId));
+        setLanguageCheckFailed(false);
+      } catch (languageError) {
+        console.error(languageError);
+        setDetectedLanguage(null);
+        setLanguageCheckFailed(true);
+      }
+      // The transcription and its line boxes were already saved. Refresh the
+      // views even if translation could not be generated.
+      refresh();
+      toast.add({
+        title: "Translation not updated",
+        description:
+          "The transcription was saved, but the translation could not be updated.",
+        type: "error",
+      });
+    } finally {
+      setLanguageChecking(false);
+    }
+  }
 
   function renderContent() {
-    if (loading) {
+    if (loading || processingStatus === "transcribing") {
       return (
         <CardContent className="flex min-h-0 flex-1 flex-col">
-          <div className="flex flex-1 items-center justify-center">
+          <div
+            className="flex flex-1 items-center justify-center gap-3 text-center"
+            role="status"
+          >
             <Spinner className="size-8" />
+            <span className="text-sm leading-6 text-slate-500">
+              {processingStatus === "transcribing"
+                ? "Reading the manuscript…"
+                : "Loading the transcription…"}
+            </span>
           </div>
         </CardContent>
       );
@@ -128,53 +201,152 @@ export function TranscriptionView({
       );
     }
 
+    if (processingStatus === "failed") {
+      return (
+        <CardContent className="flex min-h-0 flex-1 flex-col">
+          <p role="alert" className="m-auto text-sm text-destructive">
+            OCR could not process the image. Check the backend model setup and
+            upload the image again.
+          </p>
+        </CardContent>
+      );
+    }
+
     return (
       <EditMode
         title="Transcription"
         text={text}
         emptyMessage="No text was recognized in this image."
         onSave={async (edited) => {
-          await updateHistoricalRecord(recordId, { extracted_text: edited });
+          await updateHistoricalRecord(recordId, {
+            extracted_text: edited,
+            revision_source: "Manual edit",
+          });
+          onLineAlignmentInvalidate();
           setText(edited);
-
-          // The translation follows the transcription.
-          try {
-            setDetectedLanguage(
-              await translateHistoricalRecord(recordId, edited),
-            );
-          } catch (err) {
-            console.error(err);
-            toast.add({
-              title: "Translation not updated",
-              description:
-                "The transcription was saved, but the translation could not be updated.",
-              type: "error",
-            });
-          }
+          setDetectedLanguage(null);
+          await refreshTranslationAndLanguage(edited);
         }}
         actions={
-          <span
-            className="ml-auto rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground"
-            aria-live="polite"
-          >
-            {detectedLanguage
-              ? `Detected: ${detectedLanguage}`
-              : "Language not detected"}
-          </span>
+          <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+            <TranscriptionHistory
+              recordId={recordId}
+              currentRevision={transcriptionRevision}
+              onRestore={async (snapshot) => {
+                await updateHistoricalRecord(recordId, {
+                  extracted_text: snapshot.extracted_text,
+                  lines: snapshot.lines ?? [],
+                  revision_source: `Restored version ${snapshot.revision}`,
+                });
+                onLineAlignmentInvalidate();
+                setText(snapshot.extracted_text);
+                setDetectedLanguage(null);
+                await refreshTranslationAndLanguage(snapshot.extracted_text);
+              }}
+            />
+            {showLineAlignmentNotice && (
+              <span
+                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600"
+                title="The detected line regions and current transcription no longer match, so linked highlighting is paused to avoid pointing to the wrong line."
+              >
+                Image links unavailable
+              </span>
+            )}
+            <span
+              role="status"
+              aria-live="polite"
+              aria-label={
+                languageStatus === "uncertain"
+                  ? "Language uncertain. No single language reached the 50% confidence threshold."
+                  : undefined
+              }
+              title={
+                languageStatus === "uncertain"
+                  ? "No single language reached the 50% confidence threshold."
+                  : languageStatus === "no-result"
+                    ? languageCheckFailed
+                      ? "The language check did not return a result."
+                      : "There is no transcription text to check yet."
+                    : undefined
+              }
+              className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm ${
+                languageStatus === "detected"
+                  ? "border-emerald-200 bg-emerald-50/90 text-emerald-800"
+                  : languageStatus === "uncertain"
+                    ? "border-rose-200 bg-rose-50/90 text-rose-800"
+                    : "border-slate-200 bg-slate-50/90 text-slate-600"
+              }`}
+            >
+              <span
+                aria-hidden="true"
+                className={`size-2 rounded-full ring-2 ring-offset-1 ${
+                  languageStatus === "detected"
+                    ? "bg-emerald-500 ring-emerald-100 ring-offset-emerald-50"
+                    : languageStatus === "uncertain"
+                      ? "bg-rose-500 ring-rose-100 ring-offset-rose-50"
+                      : "bg-slate-400 ring-slate-100 ring-offset-slate-50"
+                }`}
+              />
+              {languageStatus === "detected"
+                ? `Detected: ${detectedLanguage}`
+                : languageStatus === "uncertain"
+                  ? "Language uncertain"
+                  : languageStatus === "checking"
+                    ? "Checking language…"
+                    : "No language result"}
+            </span>
+          </div>
         }
         renderText={() =>
           text.split(/\r?\n/).map((line, index) => (
             <span
               key={index}
-              ref={(element) => {
-                lineElements.current[index] = element;
-              }}
-              className={`block rounded-sm transition-colors hover:bg-coral/20 ${
-                activeLine === index ? "bg-coral/20" : ""
+              ref={
+                lineAlignmentAvailable
+                  ? (element) => {
+                      lineElements.current[index] = element;
+                    }
+                  : undefined
+              }
+              role={lineAlignmentAvailable ? "button" : undefined}
+              tabIndex={lineAlignmentAvailable ? 0 : undefined}
+              aria-label={
+                lineAlignmentAvailable
+                  ? `Scroll to line ${index + 1} in the manuscript image`
+                  : undefined
+              }
+              aria-pressed={
+                lineAlignmentAvailable ? selectedLine === index : undefined
+              }
+              className={`-mx-2 block rounded-md px-2 transition-colors ${
+                lineAlignmentAvailable
+                  ? "cursor-pointer hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  : ""
+              } ${
+                lineAlignmentAvailable &&
+                (activeLine === index || selectedLine === index)
+                  ? "bg-blue-100/80 outline outline-1 outline-blue-300/80"
+                  : ""
               }`}
-              onMouseEnter={() => onLineHover(index)}
-              onMouseLeave={() => onLineHover(null)}
-              onClick={() => onLineClick(index)}
+              onMouseEnter={
+                lineAlignmentAvailable ? () => onLineHover(index) : undefined
+              }
+              onMouseLeave={
+                lineAlignmentAvailable ? () => onLineHover(null) : undefined
+              }
+              onClick={
+                lineAlignmentAvailable ? () => onLineClick(index) : undefined
+              }
+              onKeyDown={
+                lineAlignmentAvailable
+                  ? (event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        onLineClick(index);
+                      }
+                    }
+                  : undefined
+              }
             >
               {line || " "}
             </span>
