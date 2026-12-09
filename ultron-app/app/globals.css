@@ -4,6 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* --font-geist-sans is set at runtime by next/font (see app/layout.tsx) */
+/*noinspection CssUnresolvedCustomProperty*/
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
