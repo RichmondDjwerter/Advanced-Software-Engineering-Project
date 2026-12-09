@@ -214,7 +214,6 @@ export function TranscriptionView({
 
     return (
       <EditMode
-        title="Transcription"
         text={text}
         emptyMessage="No text was recognized in this image."
         onSave={async (edited) => {

@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Card,
   CardDescription,
   CardHeader,
   CardTitle,
@@ -76,7 +75,7 @@ export function OriginalView({
     Boolean(record?.lines?.length) && record?.lines?.length === textLineCount;
 
   return (
-    <Card className="min-h-0 rounded-[1.25rem] lg:h-full">
+    <div className="flex min-h-0 flex-col gap-(--card-spacing) py-(--card-spacing) lg:h-full">
       <CardHeader className="min-h-20 content-center border-b border-border px-5 pb-4 pt-5 sm:px-6">
         <CardTitle className="font-sans text-sm font-semibold tracking-wide text-foreground">
           Original page
@@ -87,7 +86,7 @@ export function OriginalView({
       </CardHeader>
 
       {record && (
-        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
+        <div className="flex min-h-0 flex-1 flex-col">
           <ImageWithZoom
             key={id}
             id={id}
@@ -103,9 +102,10 @@ export function OriginalView({
             selectedLine={lineAlignmentAvailable ? selectedLine : null}
             selectionVersion={selectionVersion}
             onLineClick={onLineClick}
+            showExpandButton={false}
           />
         </div>
       )}
-    </Card>
+    </div>
   );
 }

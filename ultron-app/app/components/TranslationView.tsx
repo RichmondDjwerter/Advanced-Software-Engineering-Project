@@ -1,4 +1,4 @@
-import { Card, CardHeader } from "@/components/ui/card";
+import { CardHeader } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TranscriptionView } from "@/app/components/TranscriptionView";
 import { EnglishTranslation } from "@/app/components/EnglishTranslation";
@@ -30,7 +30,7 @@ export function TranslationView({
   onLineAlignmentInvalidate,
 }: Props) {
   return (
-    <Card className="h-[min(78svh,48rem)] min-h-[26rem] rounded-[1.25rem] lg:h-full lg:min-h-0">
+    <div className="flex h-[min(78svh,48rem)] min-h-[26rem] flex-col gap-(--card-spacing) py-(--card-spacing) lg:h-full lg:min-h-0">
       <Tabs
         value={activeTab}
         onValueChange={(value) => {
@@ -74,6 +74,6 @@ export function TranslationView({
           <EnglishTranslation recordId={recordId} />
         </TabsContent>
       </Tabs>
-    </Card>
+    </div>
   );
 }

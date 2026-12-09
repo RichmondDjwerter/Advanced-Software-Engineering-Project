@@ -86,7 +86,6 @@ export function EnglishTranslation({ recordId }: Props) {
 
   return (
     <EditMode
-      title="Translation"
       text={text}
       emptyMessage="No translation yet."
       onSave={async (edited) => {

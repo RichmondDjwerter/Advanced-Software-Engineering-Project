@@ -44,8 +44,8 @@ export function RecordCard({
   const extension = hasExtension ? name.slice(extensionIndex) : "";
 
   return (
-    <Card className="group h-full rounded-[1.25rem] border border-border p-3 transition-all duration-300 hover:-translate-y-0.5 sm:p-3.5">
-      <div className="relative overflow-hidden rounded-[1.05rem] bg-muted">
+    <Card className="group relative h-full overflow-hidden rounded-[1.25rem] border border-border p-3 transition-all duration-300 hover:-translate-y-0.5 sm:p-3.5">
+      <div className="overflow-hidden rounded-[1.05rem] bg-muted">
         <ImageWithZoom
           key={`${id}-${name}`}
           id={id}
@@ -54,6 +54,7 @@ export function RecordCard({
           containerClassName="px-0"
           frameClassName="aspect-[1.42/1] rounded-[1.05rem] bg-muted"
           showZoomControls={false}
+          expandInParent
         />
       </div>
       <CardHeader className="gap-2 px-1 pt-2 pb-1">
