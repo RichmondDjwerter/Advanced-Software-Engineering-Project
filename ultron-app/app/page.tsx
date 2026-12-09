@@ -77,8 +77,7 @@ function WorkspacePreview() {
               </div>
             </div>
             <div className="absolute bottom-4 left-4 rounded-full border border-border bg-background px-3 py-1.5 text-[10px] font-medium text-foreground shadow-sm">
-              <span className="mr-1.5">⌕</span> Select a line to
-              follow
+              <span className="mr-1.5">⌕</span> Select a line to follow
             </div>
           </div>
 

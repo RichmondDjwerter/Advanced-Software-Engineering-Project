@@ -339,51 +339,53 @@ export default function HistoricalRecordClient({
             toggleFullscreen: () => setFullscreen((current) => !current),
           }}
         >
-        <Card
-          className={cn(
-            "grid min-h-0 gap-0 rounded-[1.25rem] py-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)_auto]",
-            fullscreen
-              ? "fixed inset-2 z-50 overflow-auto sm:inset-4"
-              : "lg:h-[max(36rem,68vh)]",
-          )}
-          role={fullscreen ? "dialog" : undefined}
-          aria-modal={fullscreen || undefined}
-        >
-          <div
-            ref={originalPanelRef}
-            className="min-h-0 scroll-mt-24 lg:h-full"
+          <Card
+            className={cn(
+              "grid min-h-0 gap-0 rounded-[1.25rem] py-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)_auto]",
+              fullscreen
+                ? "fixed inset-2 z-50 overflow-auto sm:inset-4"
+                : "lg:h-[max(36rem,68vh)]",
+            )}
+            role={fullscreen ? "dialog" : undefined}
+            aria-modal={fullscreen || undefined}
           >
-            <OriginalView
-              id={id}
-              activeLine={activeLine}
-              onLineHover={setActiveLine}
-              selectedLine={selectedLine}
-              selectionVersion={selectionVersion}
-              onLineClick={selectImageLine}
-              onLineAlignmentChange={setLineAlignmentAvailable}
-            />
-          </div>
-          <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
-            <TranslationView
-              recordId={id}
-              activeTab={documentTab}
-              onTabChange={setDocumentTab}
-              activeLine={activeLine}
-              onLineHover={setActiveLine}
-              selectedLine={selectedLine}
-              selectionVersion={selectionVersion}
-              onLineClick={selectTextLine}
-              lineAlignmentAvailable={lineAlignmentAvailable}
-              onLineAlignmentInvalidate={() => setLineAlignmentAvailable(false)}
-            />
-          </div>
-          {/* The footer of the active tab is rendered here, across the whole card.
+            <div
+              ref={originalPanelRef}
+              className="min-h-0 scroll-mt-24 lg:h-full"
+            >
+              <OriginalView
+                id={id}
+                activeLine={activeLine}
+                onLineHover={setActiveLine}
+                selectedLine={selectedLine}
+                selectionVersion={selectionVersion}
+                onLineClick={selectImageLine}
+                onLineAlignmentChange={setLineAlignmentAvailable}
+              />
+            </div>
+            <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
+              <TranslationView
+                recordId={id}
+                activeTab={documentTab}
+                onTabChange={setDocumentTab}
+                activeLine={activeLine}
+                onLineHover={setActiveLine}
+                selectedLine={selectedLine}
+                selectionVersion={selectionVersion}
+                onLineClick={selectTextLine}
+                lineAlignmentAvailable={lineAlignmentAvailable}
+                onLineAlignmentInvalidate={() =>
+                  setLineAlignmentAvailable(false)
+                }
+              />
+            </div>
+            {/* The footer of the active tab is rendered here, across the whole card.
               It keeps its height while a tab is loading, so the image does not resize. */}
-          <div
-            ref={setFooterSlot}
-            className="min-h-[57px] border-t bg-muted/50 lg:col-span-2"
-          />
-        </Card>
+            <div
+              ref={setFooterSlot}
+              className="min-h-[57px] border-t bg-muted/50 lg:col-span-2"
+            />
+          </Card>
         </ReaderLayoutContext.Provider>
         {chat}
       </div>

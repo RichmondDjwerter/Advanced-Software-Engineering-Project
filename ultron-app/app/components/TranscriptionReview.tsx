@@ -25,7 +25,8 @@ import type {
   ReviewRow,
 } from "@/app/types/transcriptionReview";
 
-const currentColor = "bg-muted text-coral dark:bg-slate-950 dark:text-slate-100";
+const currentColor =
+  "bg-muted text-coral dark:bg-slate-950 dark:text-slate-100";
 const proposedColor =
   "bg-amber-50 text-amber-900 dark:bg-amber-950 dark:text-amber-100";
 

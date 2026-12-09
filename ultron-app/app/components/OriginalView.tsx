@@ -1,10 +1,6 @@
 "use client";
 
-import {
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { useRecordRevision } from "@/app/components/RecordRevision";
 import { useEffect, useState } from "react";
