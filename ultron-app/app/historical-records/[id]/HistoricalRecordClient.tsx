@@ -6,6 +6,9 @@ import { OriginalView } from "@/app/components/OriginalView";
 import { TranslationView } from "@/app/components/TranslationView";
 import { DeleteButton } from "@/app/components/DeleteButton";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "cn";
+import { ReaderLayoutContext } from "@/app/components/ReaderLayout";
 import { Input } from "@/components/ui/input";
 import { ArrowLeftIcon, EditIcon } from "lucide-react";
 import { notFound } from "next/navigation";
@@ -38,6 +41,8 @@ export default function HistoricalRecordClient({
   const [documentTab, setDocumentTab] = useState<
     "transcription" | "translation"
   >("transcription");
+  const [fullscreen, setFullscreen] = useState(false);
+  const [footerSlot, setFooterSlot] = useState<HTMLDivElement | null>(null);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const originalPanelRef = useRef<HTMLDivElement>(null);
@@ -98,6 +103,19 @@ export default function HistoricalRecordClient({
 
     return () => controller.abort();
   }, [id]);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !event.defaultPrevented) {
+        setFullscreen(false);
+      }
+    };
+
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [fullscreen]);
 
   useEffect(() => {
     if (editing) {
@@ -206,7 +224,7 @@ export default function HistoricalRecordClient({
   if (loading) {
     return (
       <div
-        className="flex flex-1 items-center justify-center gap-3 text-sm text-slate-500"
+        className="flex flex-1 items-center justify-center gap-3 text-sm text-muted-foreground"
         role="status"
       >
         <Spinner className="size-8" />
@@ -224,22 +242,22 @@ export default function HistoricalRecordClient({
       recordId={id}
       initialProcessingStatus={processingStatus}
     >
-      <div className="flex flex-wrap items-center gap-3 border-b border-slate-200/80 pb-5 sm:pb-6">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border pb-5 sm:pb-6">
         <Link href="/historical-records" aria-label="Back to archive">
           <Button
             variant="outline"
             size="icon"
             aria-label="Go Back"
-            className="size-10 rounded-xl border-blue-100 bg-white/80 text-slate-600 shadow-sm hover:bg-blue-50"
+            className="size-10 rounded-xl"
           >
             <ArrowLeftIcon />
           </Button>
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-blue-700">
+          <p className="mb-1 text-[10px] font-bold tracking-[0.2em] text-muted-foreground">
             READING ROOM
           </p>
-          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-[#17344f] sm:text-3xl">
+          <h1 className="flex min-w-0 items-center gap-1 font-heading text-2xl leading-tight tracking-[-0.025em] text-foreground sm:text-3xl">
             {editing ? (
               <span className="inline-flex min-w-0 flex-1 items-center gap-1">
                 <Input
@@ -258,7 +276,7 @@ export default function HistoricalRecordClient({
                   }}
                   disabled={saving}
                   aria-label="Record filename"
-                  className="h-10 min-w-0 flex-1 rounded-xl border-blue-100 bg-white font-sans text-base"
+                  className="h-10 min-w-0 flex-1 rounded-xl border-border font-sans text-base"
                 />
 
                 <span className="shrink-0 whitespace-nowrap">{extension}</span>
@@ -294,7 +312,7 @@ export default function HistoricalRecordClient({
                   size="icon"
                   aria-label="Edit Record"
                   onClick={startEditing}
-                  className="size-8 shrink-0 rounded-lg border-blue-100 bg-white/80"
+                  className="size-8 shrink-0 rounded-lg border-border"
                 >
                   <EditIcon />
                 </Button>
@@ -307,36 +325,68 @@ export default function HistoricalRecordClient({
       </div>
 
       <div className="flex flex-1 flex-col justify-start gap-6 pt-1">
-        <div className="grid min-h-0 gap-4 sm:gap-5 lg:auto-rows-[minmax(32rem,62vh)] lg:grid-cols-2">
+        {fullscreen && (
           <div
-            ref={originalPanelRef}
-            className="min-h-0 scroll-mt-24 lg:h-full"
+            className="fixed inset-0 z-50 bg-slate-950/70"
+            onClick={() => setFullscreen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <ReaderLayoutContext.Provider
+          value={{
+            footerSlot,
+            fullscreen,
+            toggleFullscreen: () => setFullscreen((current) => !current),
+          }}
+        >
+          <Card
+            className={cn(
+              "grid min-h-0 gap-0 rounded-[1.25rem] py-0 lg:grid-cols-2 lg:grid-rows-[minmax(0,1fr)_auto]",
+              fullscreen
+                ? "fixed inset-2 z-50 overflow-auto sm:inset-4"
+                : "lg:h-[max(36rem,68vh)]",
+            )}
+            role={fullscreen ? "dialog" : undefined}
+            aria-modal={fullscreen || undefined}
           >
-            <OriginalView
-              id={id}
-              activeLine={activeLine}
-              onLineHover={setActiveLine}
-              selectedLine={selectedLine}
-              selectionVersion={selectionVersion}
-              onLineClick={selectImageLine}
-              onLineAlignmentChange={setLineAlignmentAvailable}
+            <div
+              ref={originalPanelRef}
+              className="min-h-0 scroll-mt-24 lg:h-full"
+            >
+              <OriginalView
+                id={id}
+                activeLine={activeLine}
+                onLineHover={setActiveLine}
+                selectedLine={selectedLine}
+                selectionVersion={selectionVersion}
+                onLineClick={selectImageLine}
+                onLineAlignmentChange={setLineAlignmentAvailable}
+              />
+            </div>
+            <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
+              <TranslationView
+                recordId={id}
+                activeTab={documentTab}
+                onTabChange={setDocumentTab}
+                activeLine={activeLine}
+                onLineHover={setActiveLine}
+                selectedLine={selectedLine}
+                selectionVersion={selectionVersion}
+                onLineClick={selectTextLine}
+                lineAlignmentAvailable={lineAlignmentAvailable}
+                onLineAlignmentInvalidate={() =>
+                  setLineAlignmentAvailable(false)
+                }
+              />
+            </div>
+            {/* The footer of the active tab is rendered here, across the whole card.
+              It keeps its height while a tab is loading, so the image does not resize. */}
+            <div
+              ref={setFooterSlot}
+              className="min-h-[57px] border-t bg-muted/50 lg:col-span-2"
             />
-          </div>
-          <div ref={textPanelRef} className="min-h-0 scroll-mt-24 lg:h-full">
-            <TranslationView
-              recordId={id}
-              activeTab={documentTab}
-              onTabChange={setDocumentTab}
-              activeLine={activeLine}
-              onLineHover={setActiveLine}
-              selectedLine={selectedLine}
-              selectionVersion={selectionVersion}
-              onLineClick={selectTextLine}
-              lineAlignmentAvailable={lineAlignmentAvailable}
-              onLineAlignmentInvalidate={() => setLineAlignmentAvailable(false)}
-            />
-          </div>
-        </div>
+          </Card>
+        </ReaderLayoutContext.Provider>
         {chat}
       </div>
     </RecordRevisionProvider>

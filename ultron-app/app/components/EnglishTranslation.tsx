@@ -62,7 +62,7 @@ export function EnglishTranslation({ recordId }: Props) {
           role="status"
         >
           <Spinner className="size-8" />
-          <span className="text-sm leading-6 text-slate-500">
+          <span className="text-sm leading-6 text-muted-foreground">
             {processingStatus === "transcribing"
               ? "Reading the page before translation…"
               : translating || processingStatus === "translating"
@@ -86,7 +86,6 @@ export function EnglishTranslation({ recordId }: Props) {
 
   return (
     <EditMode
-      title="Translation"
       text={text}
       emptyMessage="No translation yet."
       onSave={async (edited) => {

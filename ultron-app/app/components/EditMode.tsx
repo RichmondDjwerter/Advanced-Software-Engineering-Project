@@ -1,23 +1,17 @@
 "use client";
 
 import { ReactNode, useState } from "react";
-import { Maximize2Icon } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CardContent, CardFooter } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
+import { useReaderLayout } from "@/app/components/ReaderLayout";
+import { cn } from "cn";
 
 type Props = {
-  title: string;
   text: string;
   emptyMessage: string;
   // Saves the edited text. Throw to keep the edit mode open.
@@ -29,10 +23,9 @@ type Props = {
 };
 
 // Shows a text in a scroll area with an Edit button. Edit switches to a
-// textarea with Save and Cancel. The same view is available in a full screen
-// dialog and shares its edit state with the card.
+// textarea with Save and Cancel. The footer is rendered across the whole
+// reading card, and full screen opens the card with the image next to the text.
 export function EditMode({
-  title,
   text,
   emptyMessage,
   onSave,
@@ -43,7 +36,7 @@ export function EditMode({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
-  const [fullScreen, setFullScreen] = useState(false);
+  const { footerSlot, fullscreen, toggleFullscreen } = useReaderLayout();
 
   function startEditing() {
     setDraft(text);
@@ -75,7 +68,7 @@ export function EditMode({
           onChange={(event) => setDraft(event.target.value)}
           disabled={saving}
           aria-label="Edit text"
-          className="min-h-0 w-full flex-1 resize-none rounded-xl border-blue-100 bg-white/90 text-base leading-8 text-[#24435e] shadow-inner shadow-blue-950/[0.025] focus-visible:ring-brand-blue/30 field-sizing-fixed"
+          className="min-h-0 w-full flex-1 resize-none rounded-xl text-base leading-8 field-sizing-fixed"
         />
       );
     }
@@ -95,70 +88,63 @@ export function EditMode({
     );
   }
 
-  // Save and Cancel while editing. Shared by the card and the dialog footer.
-  function renderEditButtons() {
-    return (
-      <>
-        <Button
-          variant="outline"
-          onClick={() => setEditing(false)}
-          disabled={saving}
-        >
-          Cancel
-        </Button>
-        <Button onClick={() => void save()} disabled={saving}>
-          {saving ? "Saving..." : "Save"}
-        </Button>
-      </>
-    );
-  }
-
-  const editButton = (
-    <Button variant="outline" onClick={startEditing} disabled={disabled}>
-      Edit
+  const fullscreenButton = (
+    <Button variant="outline" onClick={toggleFullscreen} disabled={saving}>
+      {fullscreen ? (
+        <Minimize2Icon data-icon="inline-start" />
+      ) : (
+        <Maximize2Icon data-icon="inline-start" />
+      )}
+      {fullscreen ? "Exit full screen" : "Show in full screen"}
     </Button>
   );
 
-  return (
-    <Dialog
-      open={fullScreen}
-      onOpenChange={(open) => {
-        // Do not close the dialog while the text is being saved.
-        if (!saving) setFullScreen(open);
-      }}
+  const footer = (
+    <CardFooter
+      className={cn(
+        "flex flex-wrap items-center gap-2 border-t px-4 py-3 sm:px-5",
+        // The footer slot already draws the border and background
+        footerSlot && "border-t-0 bg-transparent",
+      )}
     >
-      <CardContent className="flex min-h-0 flex-1 flex-col">
-        {renderBody()}
-      </CardContent>
-
-      <CardFooter className="flex flex-wrap items-center gap-2 border-t border-blue-100/70 bg-[#f7faff]/80 px-4 py-3 sm:px-5">
+      {/* Full screen belongs to the whole card, the rest to the active tab */}
+      {fullscreenButton}
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {editing ? (
-          renderEditButtons()
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setEditing(false)}
+              disabled={saving}
+            >
+              Cancel
+            </Button>
+            <Button onClick={() => void save()} disabled={saving}>
+              {saving ? "Saving..." : "Save"}
+            </Button>
+          </>
         ) : (
           <>
-            {editButton}
-            <DialogTrigger
-              render={
-                <Button variant="outline">
-                  <Maximize2Icon data-icon="inline-start" />
-                  Show in full screen
-                </Button>
-              }
-            />
+            <Button
+              variant="outline"
+              onClick={startEditing}
+              disabled={disabled}
+            >
+              Edit
+            </Button>
             {actions}
           </>
         )}
-      </CardFooter>
+      </div>
+    </CardFooter>
+  );
 
-      <DialogContent className="flex h-[90vh] flex-col sm:max-w-5xl">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogHeader>
+  return (
+    <>
+      <CardContent className="flex min-h-0 flex-1 flex-col">
         {renderBody()}
-        <DialogFooter>
-          {editing ? renderEditButtons() : editButton}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </CardContent>
+      {footerSlot ? createPortal(footer, footerSlot) : footer}
+    </>
   );
 }

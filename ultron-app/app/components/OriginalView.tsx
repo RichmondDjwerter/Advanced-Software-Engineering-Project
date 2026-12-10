@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import { CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ImageWithZoom } from "@/app/components/ImageWithZoom";
 import { useRecordRevision } from "@/app/components/RecordRevision";
 import { useEffect, useState } from "react";
@@ -76,9 +71,9 @@ export function OriginalView({
     Boolean(record?.lines?.length) && record?.lines?.length === textLineCount;
 
   return (
-    <Card className="min-h-0 rounded-[1.25rem] border border-slate-200/75 bg-white/95 shadow-[0_7px_24px_rgba(42,79,115,0.06)] lg:h-full">
-      <CardHeader className="border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
-        <CardTitle className="font-sans text-sm font-semibold tracking-wide text-[#24435e]">
+    <div className="flex min-h-0 flex-col gap-(--card-spacing) py-(--card-spacing) lg:h-full">
+      <CardHeader className="min-h-20 content-center border-b border-border px-5 pb-4 pt-5 sm:px-6">
+        <CardTitle className="font-sans text-sm font-semibold tracking-wide text-foreground">
           Original page
         </CardTitle>
         <CardDescription className="text-xs">
@@ -87,7 +82,7 @@ export function OriginalView({
       </CardHeader>
 
       {record && (
-        <div className="flex min-h-0 flex-1 flex-col px-3 pb-3 sm:px-4 sm:pb-4">
+        <div className="flex min-h-0 flex-1 flex-col">
           <ImageWithZoom
             key={id}
             id={id}
@@ -103,9 +98,10 @@ export function OriginalView({
             selectedLine={lineAlignmentAvailable ? selectedLine : null}
             selectionVersion={selectionVersion}
             onLineClick={onLineClick}
+            showExpandButton={false}
           />
         </div>
       )}
-    </Card>
+    </div>
   );
 }

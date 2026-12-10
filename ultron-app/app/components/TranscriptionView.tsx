@@ -181,7 +181,7 @@ export function TranscriptionView({
             role="status"
           >
             <Spinner className="size-8" />
-            <span className="text-sm leading-6 text-slate-500">
+            <span className="text-sm leading-6 text-muted-foreground">
               {processingStatus === "transcribing"
                 ? "Reading the manuscript…"
                 : "Loading the transcription…"}
@@ -214,7 +214,6 @@ export function TranscriptionView({
 
     return (
       <EditMode
-        title="Transcription"
         text={text}
         emptyMessage="No text was recognized in this image."
         onSave={async (edited) => {
@@ -246,7 +245,7 @@ export function TranscriptionView({
             />
             {showLineAlignmentNotice && (
               <span
-                className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600"
+                className="rounded-full border border-border px-3 py-1.5 text-xs text-muted-foreground"
                 title="The detected line regions and current transcription no longer match, so linked highlighting is paused to avoid pointing to the wrong line."
               >
                 Image links unavailable
@@ -271,20 +270,20 @@ export function TranscriptionView({
               }
               className={`ml-auto inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium shadow-sm ${
                 languageStatus === "detected"
-                  ? "border-emerald-200 bg-emerald-50/90 text-emerald-800"
+                  ? "border-border text-foreground"
                   : languageStatus === "uncertain"
                     ? "border-rose-200 bg-rose-50/90 text-rose-800"
-                    : "border-slate-200 bg-slate-50/90 text-slate-600"
+                    : "border-border text-muted-foreground"
               }`}
             >
               <span
                 aria-hidden="true"
                 className={`size-2 rounded-full ring-2 ring-offset-1 ${
                   languageStatus === "detected"
-                    ? "bg-emerald-500 ring-emerald-100 ring-offset-emerald-50"
+                    ? "bg-emerald-500 ring-border"
                     : languageStatus === "uncertain"
                       ? "bg-rose-500 ring-rose-100 ring-offset-rose-50"
-                      : "bg-slate-400 ring-slate-100 ring-offset-slate-50"
+                      : "bg-muted-foreground ring-border"
                 }`}
               />
               {languageStatus === "detected"
@@ -320,12 +319,12 @@ export function TranscriptionView({
               }
               className={`-mx-2 block rounded-md px-2 transition-colors ${
                 lineAlignmentAvailable
-                  ? "cursor-pointer hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                  ? "cursor-pointer hover:bg-coral/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral"
                   : ""
               } ${
                 lineAlignmentAvailable &&
                 (activeLine === index || selectedLine === index)
-                  ? "bg-blue-100/80 outline outline-1 outline-blue-300/80"
+                  ? "bg-coral/20 outline outline-1 outline-coral/50"
                   : ""
               }`}
               onMouseEnter={

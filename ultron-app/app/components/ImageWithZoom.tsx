@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CardContent } from "@/components/ui/card";
 import Image from "next/image";
 import { Maximize2Icon, MinusIcon, PlusIcon, XIcon } from "lucide-react";
@@ -24,6 +25,9 @@ type Props = {
   containerClassName?: string;
   frameClassName?: string;
   showZoomControls?: boolean;
+  // Expand inside the nearest positioned ancestor instead of the whole screen
+  expandInParent?: boolean;
+  showExpandButton?: boolean;
 };
 
 type ViewportSize = { width: number; height: number };
@@ -78,6 +82,8 @@ export function ImageWithZoom({
   containerClassName,
   frameClassName,
   showZoomControls = true,
+  expandInParent = false,
+  showExpandButton = true,
 }: Props) {
   const [imageNotFound, setImageNotFound] = useState(false);
   const [imageZoomed, setImageZoomed] = useState(false);
@@ -188,7 +194,7 @@ export function ImageWithZoom({
             type="button"
             variant="secondary"
             size="icon"
-            className="size-8 rounded-full bg-transparent shadow-none hover:bg-blue-50"
+            className="size-8 rounded-full bg-transparent shadow-none hover:bg-slate-50"
             onClick={() =>
               setZoomLevel((current) => Math.max(1, current - ZOOM_STEP))
             }
@@ -200,7 +206,7 @@ export function ImageWithZoom({
           </Button>
           <button
             type="button"
-            className="min-w-12 rounded-full px-2 py-1 text-xs font-semibold tabular-nums text-slate-700 transition-colors hover:bg-blue-50"
+            className="min-w-12 rounded-full px-2 py-1 text-xs font-semibold tabular-nums text-slate-700 transition-colors hover:bg-slate-50"
             onClick={() => setZoomLevel(1)}
             aria-label="Reset zoom to fit page"
             title="Fit page"
@@ -211,7 +217,7 @@ export function ImageWithZoom({
             type="button"
             variant="secondary"
             size="icon"
-            className="size-8 rounded-full bg-transparent shadow-none hover:bg-blue-50"
+            className="size-8 rounded-full bg-transparent shadow-none hover:bg-slate-50"
             onClick={() =>
               setZoomLevel((current) => Math.min(MAX_ZOOM, current + ZOOM_STEP))
             }
@@ -276,10 +282,10 @@ export function ImageWithZoom({
                 tabIndex={0}
                 aria-label={`Go to transcription line ${index + 1}`}
                 aria-pressed={selectedLine === index}
-                className={`absolute cursor-pointer rounded-sm border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+                className={`absolute cursor-pointer rounded-sm border-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-coral ${
                   activeLine === index || selectedLine === index
-                    ? "border-brand-blue bg-brand-blue/25"
-                    : "border-transparent hover:border-brand-blue/70 hover:bg-brand-blue/10"
+                    ? "border-coral bg-coral/25"
+                    : "border-transparent hover:border-coral/70 hover:bg-coral/10"
                 }`}
                 style={{
                   left: `${line.x * 100}%`,
@@ -312,12 +318,12 @@ export function ImageWithZoom({
     <CardContent className={cn("", containerClassName)}>
       <div
         className={cn(
-          "relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-[#edf3f8] text-slate-500",
+          "relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-muted text-muted-foreground",
           frameClassName,
         )}
       >
         {imageNotFound ? <span>Image not found</span> : <>{renderImage()}</>}
-        {!imageNotFound && (
+        {!imageNotFound && !imageZoomed && showExpandButton && (
           <Button
             type="button"
             variant="secondary"
@@ -332,27 +338,36 @@ export function ImageWithZoom({
         )}
       </div>
 
-      {imageZoomed && (
-        <div
-          className="fixed inset-0 z-50 overflow-hidden bg-slate-950"
-          role="dialog"
-          aria-modal="true"
-          aria-label={name}
-        >
-          <Button
-            type="button"
-            variant="secondary"
-            size="icon"
-            className="fixed right-4 top-4 z-10 shadow-lg"
-            onClick={() => setImageZoomed(false)}
-            aria-label="Close zoomed image"
-            title="Close"
-          >
-            <XIcon />
-          </Button>
-          <div className="absolute inset-0">{renderImage(true)}</div>
-        </div>
-      )}
+      {imageZoomed &&
+        (() => {
+          const overlay = (
+            <div
+              className={cn(
+                "inset-0 overflow-hidden bg-slate-950",
+                expandInParent ? "absolute z-20" : "fixed z-50",
+              )}
+              role="dialog"
+              aria-modal={!expandInParent}
+              aria-label={name}
+            >
+              <Button
+                type="button"
+                variant="secondary"
+                size="icon"
+                className="absolute right-4 top-4 z-10 shadow-lg"
+                onClick={() => setImageZoomed(false)}
+                aria-label="Close zoomed image"
+                title="Close"
+              >
+                <XIcon />
+              </Button>
+              <div className="absolute inset-0">{renderImage(true)}</div>
+            </div>
+          );
+          return expandInParent
+            ? overlay
+            : createPortal(overlay, document.body);
+        })()}
     </CardContent>
   );
 }
