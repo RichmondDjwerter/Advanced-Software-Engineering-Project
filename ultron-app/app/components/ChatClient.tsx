@@ -97,7 +97,7 @@ function ChatRow({ role, children }: { role: ChatRole; children: ReactNode }) {
       className={
         isUser
           ? "flex flex-row-reverse items-center gap-2"
-          : "flex items-center gap-2"
+          : "flex items-start gap-2"
       }
     >
       {isUser ? (

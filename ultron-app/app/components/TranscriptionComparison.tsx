@@ -17,7 +17,7 @@ import type { Choice, Comparison } from "@/app/types/transcriptionReview";
  * Nothing is saved before the transcription is overwritten.
  */
 export function useTranscriptionComparison(recordId: string) {
-  const { refresh, translate } = useRecordRevision();
+  const { refresh, translate, setTranscriptionPending } = useRecordRevision();
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<Comparison | null>(null);
   const [label, setLabel] = useState("");
@@ -109,6 +109,9 @@ export function useTranscriptionComparison(recordId: string) {
       setSaving(false);
     }
 
+    // The transcription view shows its loading state until it has the new text.
+    setTranscriptionPending(true);
+    refresh();
     discard();
     toast.add({ title: "Transcription overwritten", type: "success" });
 
