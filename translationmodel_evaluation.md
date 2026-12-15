@@ -2,7 +2,7 @@
 
 ### Setup
 
-To test the two models in regards to their spanish translation i used a text from https://home.cc.umanitoba.ca/~fernand4/parallel.pdf?utm_source=chatgpt.com#page=2 called "Las parcas del quinto — The Fates on the Fifth Floor" by Enrique Fernández (2014). The text also features a human made translation by Ulrike Hellmuth (2016).
+To test the two models in regards to their spanish translation i used a text from https://home.cc.umanitoba.ca/~fernand4/parallel.pdf called "Las parcas del quinto — The Fates on the Fifth Floor" by Enrique Fernández (2014). The text also features a human made translation by Ulrike Hellmuth (2016).
 
 ### Test
 
