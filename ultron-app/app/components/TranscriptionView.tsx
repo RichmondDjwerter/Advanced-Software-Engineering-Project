@@ -37,8 +37,14 @@ export function TranscriptionView({
   lineAlignmentAvailable,
   onLineAlignmentInvalidate,
 }: Props) {
-  const { revision, refresh, translate, processingStatus } =
-    useRecordRevision();
+  const {
+    revision,
+    refresh,
+    translate,
+    processingStatus,
+    transcriptionPending,
+    setTranscriptionPending,
+  } = useRecordRevision();
   const [text, setText] = useState("");
   const [detectedLanguage, setDetectedLanguage] = useState<string | null>(null);
   const [languageChecking, setLanguageChecking] = useState(false);
@@ -135,6 +141,7 @@ export function TranscriptionView({
       } finally {
         if (!controller.signal.aborted) {
           setLoading(false);
+          setTranscriptionPending(false);
         }
       }
     }
@@ -173,7 +180,11 @@ export function TranscriptionView({
   }
 
   function renderContent() {
-    if (loading || processingStatus === "transcribing") {
+    if (
+      loading ||
+      transcriptionPending ||
+      processingStatus === "transcribing"
+    ) {
       return (
         <CardContent className="flex min-h-0 flex-1 flex-col">
           <div

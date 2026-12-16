@@ -27,12 +27,17 @@ const RecordRevisionContext = createContext<{
   translate: Translate;
   /** OCR and translation status of a new upload, null once it is done */
   processingStatus: ProcessingStatus;
+  /** true from an overwrite until the transcription view has loaded the new text */
+  transcriptionPending: boolean;
+  setTranscriptionPending: (pending: boolean) => void;
 }>({
   revision: 0,
   refresh: () => {},
   translating: false,
   translate: translateHistoricalRecord,
   processingStatus: null,
+  transcriptionPending: false,
+  setTranscriptionPending: () => {},
 });
 
 /** Lets the chat tell the views of a record that they have to load it again */
@@ -51,6 +56,7 @@ export function RecordRevisionProvider({
     initialProcessingStatus,
   );
   const [pollCount, setPollCount] = useState(0);
+  const [transcriptionPending, setTranscriptionPending] = useState(false);
   const refresh = () => setRevision((current) => current + 1);
 
   // While the upload is processed, check the record and reload the views
@@ -106,6 +112,8 @@ export function RecordRevisionProvider({
         translating: running > 0,
         translate,
         processingStatus,
+        transcriptionPending,
+        setTranscriptionPending,
       }}
     >
       {children}
